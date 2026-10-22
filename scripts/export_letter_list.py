@@ -37,7 +37,7 @@ from openpyxl.styles import Protection
 from openpyxl.utils import get_column_letter as L
 from openpyxl.worksheet.datavalidation import DataValidation
 
-from common import default_letters_to, jm_path, load_config, trackers
+from common import default_letters_to, jm_path, load_config, trackers, undated_first
 from gsheet import WRITER_CHOICES, row_keys
 
 # colors for the Status column, same as the tracker
@@ -142,7 +142,8 @@ def _write(cfg, srcs, dst, hand, prev, gsheet_ok):
     rows = []
     for src in srcs:
         rows += _tracker_rows(cfg, src, hand, prev)
-    rows.sort(key=lambda x: x["Deadline"] or dt.date(2099, 12, 31))
+    blank = dt.date(2000, 1, 1) if undated_first(cfg) else dt.date(2099, 12, 31)
+    rows.sort(key=lambda x: x["Deadline"] or blank)
     # what was typed for a position that no longer needs letters (Letters? changed, or the row was
     # removed) leaves the list; say so, so it can be copied back if that was a mistake
     used = {k for x in rows for k in row_keys(x["Link"], x["Employer"], x["Position"])}

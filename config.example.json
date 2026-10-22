@@ -6,6 +6,7 @@
   "department": "Department of Economics, Your University",
   "city": "City, ST 00000",
   "season": "2026-27",
+  "undated_first": false,
   "accent_color": "0021A5",
   "letter_writers": [
     "Writer One",

@@ -3,7 +3,8 @@
 
     python3 sort_tracker.py [--industry] [--dry-run] [--prune-skip]
 
-Rows with no deadline go after dated ones (by fit and status); empty rows stay at the bottom; the
+Rows with no deadline go after dated ones (by fit and status), or before them when config
+"undated_first" is true; empty rows stay at the bottom; the
 industry tracker's EXAMPLE row stays first. Adds a Fit column (High / Medium / Low) when missing,
 filled from the "From scan (X fit)" note that leads.py promote writes. --prune-skip (industry tracker): first delete rows whose Verdict is "skip" and mark their Leads
 row Decision = Pass, so they are not promoted again. Formulas (Days Left,
@@ -18,7 +19,7 @@ import openpyxl
 from openpyxl.utils import get_column_letter as L
 
 from common import (close_in_excel, ensure_text_column, load_config, reopen_in_excel,
-                    restore_dropdowns, tracker_headers, tracker_path)
+                    restore_dropdowns, sort_formula, tracker_headers, tracker_path, undated_first)
 
 FIT = {"High": 0, "Medium": 1, "Low": 2}
 NOTE_FIT = re.compile(r"From scan \((High|Medium|Low) fit\)")
@@ -61,8 +62,10 @@ def prune_skip(wb):
     return [(e, p) for e, p, _ in gone]
 
 
-def sort_sheet(wb, dry_run=False):
+def sort_sheet(wb, dry_run=False, cfg=None):
     """Sort wb's Tracker sheet in place (caller saves). Returns the number of rows sorted."""
+    cfg = cfg or load_config()
+    first = undated_first(cfg)
     ws = wb["Tracker"]
     H = tracker_headers(ws)
     if "Fit" not in H:
@@ -78,6 +81,8 @@ def sort_sheet(wb, dry_run=False):
     formula_cols = [c for c in range(1, ncol + 1)
                     if isinstance(ws.cell(row=5, column=c).value, str) and ws.cell(row=5, column=c).value.startswith("=")]
     tmpl = {c: ws.cell(row=5, column=c).value for c in formula_cols}
+    if "_sort" in H and H["_sort"] in tmpl:
+        tmpl[H["_sort"]] = sort_formula(cfg, f"{L(H['Deadline'])}5")
 
     rows = []
     for r in range(5, last + 1):
@@ -97,7 +102,7 @@ def sort_sheet(wb, dry_run=False):
         dl = ws.cell(row=r, column=H["Deadline"]).value
         st = ws.cell(row=r, column=H["Status"]).value
         return (not emp.startswith("EXAMPLE"),
-                dl is None, dl.toordinal() if hasattr(dl, "toordinal") else 0,
+                (dl is None) != first, dl.toordinal() if hasattr(dl, "toordinal") else 0,
                 FIT.get(ws.cell(row=r, column=fitc).value, 3),
                 status_order.index(st) if st in status_order else len(status_order))
 
@@ -145,7 +150,7 @@ def main():
     if a.prune_skip and not a.dry_run:
         for e, p in prune_skip(wb):
             print(f"removed (skip): {e} | {p}")
-    n = sort_sheet(wb, a.dry_run)
+    n = sort_sheet(wb, a.dry_run, cfg)
     if a.dry_run:
         return
     restore_dropdowns(wb, cfg["letter_writers"])

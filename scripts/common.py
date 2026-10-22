@@ -23,6 +23,17 @@ def load_config():
     return cfg
 
 
+def undated_first(cfg):
+    """True when rows with no deadline sort to the top (config "undated_first"), e.g. rolling review."""
+    return bool(cfg.get("undated_first"))
+
+
+def sort_formula(cfg, deadline_cell):
+    """Tracker _sort cell: the deadline, or a stand-in date that puts a blank one first or last."""
+    stand_in = "DATE(2000,1,1)" if undated_first(cfg) else "DATE(2099,12,31)"
+    return f'=IF({deadline_cell}="",{stand_in},{deadline_cell})'
+
+
 def jm_path(cfg, rel):
     """Absolute path inside the job market folder."""
     return os.path.join(cfg["job_market_dir"], rel)

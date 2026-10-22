@@ -19,7 +19,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import load_config, tracker_path
+from common import load_config, sort_formula, tracker_path
 
 CFG = load_config()
 IND = "--industry" in sys.argv
@@ -185,7 +185,7 @@ E, DL, ST, LT, SD = C["Employer"], C["Deadline"], C["Status"], C["Letters?"], C[
 for r in range(FIRST, LAST + 1):
     tr[f"{C['Days Left']}{r}"] = (f'=IF(OR({DL}{r}="",' + ",".join(f'{ST}{r}="{x}"' for x in DONE)
                                    + f'),"",{DL}{r}-TODAY())')
-    tr[f"{SD}{r}"] = f'=IF({DL}{r}="",DATE(2099,12,31),{DL}{r})'
+    tr[f"{SD}{r}"] = sort_formula(CFG, f"{DL}{r}")
     tr[f"{C['_order']}{r}"] = (f'=IF(AND({E}{r}<>"",{LT}{r}="Yes"),'
                                f'COUNTIFS(${LT}${FIRST}:${LT}${LAST},"Yes",${SD}${FIRST}:${SD}${LAST},"<"&{SD}{r})'
                                f'+COUNTIFS(${LT}${FIRST}:{LT}{r},"Yes",${SD}${FIRST}:{SD}{r},{SD}{r}),"")')
