@@ -19,7 +19,10 @@ If it does not exist, offer once to create it with the econ-materials skill.
 
 Find the repo with `readlink -f ~/.claude/skills/econ-cover-letter` (go up two levels) and
 read `<repo>/config.json`. Tracker = `<job_market_dir>/<tracker_file>`; letters are written
-to `<job_market_dir>/<cover_letter_dir>/` by `<repo>/scripts/make_letter.py`. The shared
+to the **letter folder** by `<repo>/scripts/make_letter.py`: `<job_market_dir>/<cover_letter_dir>/`, or
+`<job_market_dir>/<cover_letter_dir>/<Employer>/` (Employer exactly as in the tracker) when
+`cover_letter_per_employer` is true. Extra materials the school asks for (diversity statement,
+mission response, research plans) go in the same letter folder. The shared
 paragraphs (intro, JMP, other research, teaching, closing) live in My Materials
 `00-knowledge-base/10-cover-letter-kb.md` when `materials_dir` is set (make_letter.py reads them
 there first), otherwise in `config.json`
@@ -42,8 +45,8 @@ there first), otherwise in `config.json`
    - anything the ad asks the letter itself to do ("highlight how you meet ...", "describe
      your interest in ...", "address ...");
    - the exact list of required materials (the letter's enclosure sentence must match it).
-   Save the posting as `<job_market_dir>/<cover_letter_dir>/job_descriptions/JD_<Employer>[_<tag>].txt`
-   (named like the letter): plain text, the full text of every version read, each with its link
+   Save the posting as `JD_<Employer>[_<tag>].txt` (named like the letter): in the letter folder when
+   `cover_letter_per_employer` is true, otherwise in `<job_market_dir>/<cover_letter_dir>/job_descriptions/`; plain text, the full text of every version read, each with its link
    and the date saved, without page menus, buttons or Markdown. Postings disappear after they
    close, and interviews come months later.
 2a. **Map requirements to evidence.** Make a table: requirement (in the ad's words) → the
@@ -83,8 +86,8 @@ there first), otherwise in `config.json`
 5. **Build**:
    ```bash
    cd <repo>/scripts
-   python3 make_letter.py --employer "<Employer>" --dept "<Department of ...>" \
-     --position "<exact title>" --variant <research|teaching> --fit "<paragraph>" \
+   python3 make_letter.py --employer "<Employer>" --folder "<Employer as in the tracker>" \
+     --dept "<Department of ...>" --position "<exact title>" --variant <research|teaching> --fit "<paragraph>" \
      --enclosures "<what is actually attached, e.g. CV, job market paper, and teaching evaluations>"
    ```
    Options: `--short jmp,other_research,teaching` uses the `<key>_short` versions of shared

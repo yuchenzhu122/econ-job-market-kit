@@ -19,14 +19,15 @@ posting asks for.
                      room for a longer fit paragraph (close matches, ads that ask the letter to
                      address selection criteria)
 --fit-first          put the fit paragraph right after the opening paragraph (strong matches)
-Without --fit, a highlighted placeholder is inserted. Output: <job_market_dir>/<cover_letter_dir>/CL_<Employer>.pdf
+Without --fit, a highlighted placeholder is inserted. Output: <job_market_dir>/<cover_letter_dir>/CL_<Employer>.pdf,
+or <job_market_dir>/<cover_letter_dir>/<--folder>/CL_<Employer>.pdf when config "cover_letter_per_employer" is true
 """
 import argparse
 import datetime as dt
 import os
 import re
 
-from common import industry_path, jm_path, kb_sections, letterhead, load_config, run_pdflatex, tex_escape
+from common import industry_path, kb_sections, letter_dir, letterhead, load_config, run_pdflatex, tex_escape
 
 ORDER = {
     "research": ["intro", "jmp", "other_research", "teaching", "fit", "closing"],
@@ -45,6 +46,8 @@ def main():
     ap.add_argument("--body", default="", help="industry: the job-specific middle paragraph(s); blank line = new paragraph")
     ap.add_argument("--out-dir", default="", help="where to write the letter (default: by variant)")
     ap.add_argument("--address", default="")
+    ap.add_argument("--folder", default="", help="employer folder for the letter (default: --employer); "
+                    "used when config cover_letter_per_employer is true")
     ap.add_argument("--tag", default="", help="added to the file name when one employer has several letters")
     ap.add_argument("--enclosures", default="",
                     help='what is actually attached, e.g. "CV, job market paper, and teaching evaluations"; '
@@ -112,7 +115,7 @@ Sincerely,\\[4pt]
     elif ind:
         out_dir = industry_path(cfg, re.sub(r'[/\\:*?"<>|]+', "-", f"{a.employer} - {a.position}").strip())
     else:
-        out_dir = jm_path(cfg, cfg["cover_letter_dir"])
+        out_dir = letter_dir(cfg, a.folder or a.employer)
     os.makedirs(out_dir, exist_ok=True)
     stem = ("Cover_Letter_" if ind else "CL_") + re.sub(r"[^A-Za-z0-9]+", "_", a.employer + (" " + a.tag if a.tag else "")).strip("_")
     with open(os.path.join(out_dir, stem + ".tex"), "w", encoding="utf-8") as f:

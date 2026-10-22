@@ -34,6 +34,15 @@ def sort_formula(cfg, deadline_cell):
     return f'=IF({deadline_cell}="",{stand_in},{deadline_cell})'
 
 
+def letter_dir(cfg, folder):
+    """Where academic letters go: <job_market_dir>/<cover_letter_dir>, plus one folder per employer
+    (named folder) when config "cover_letter_per_employer" is true."""
+    base = jm_path(cfg, cfg["cover_letter_dir"])
+    if not cfg.get("cover_letter_per_employer"):
+        return base
+    return os.path.join(base, re.sub(r'[/\\:*?"<>|]+', "-", folder).strip())
+
+
 def jm_path(cfg, rel):
     """Absolute path inside the job market folder."""
     return os.path.join(cfg["job_market_dir"], rel)
