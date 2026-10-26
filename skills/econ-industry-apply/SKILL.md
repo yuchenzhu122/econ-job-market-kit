@@ -37,7 +37,7 @@ letter PDF, form_answers.md) and `Job_Description.txt`, the saved posting;
    it needs a login) and save it as `<Employer> - <Role>/Job_Description.txt`: plain text, the
    full posting (not a summary), its link and the date saved, without page menus, buttons or
    Markdown. Postings disappear after they close, and interviews come months later.
-   Fill empty cells only: Category, Level, Type,
+   Fill empty cells only: Fit (High / Medium / Low), Category, Level,
    Location, Source, Apply Via, Req ID, Deadline (only if stated), Visa (Sponsors / No
    sponsorship / Not stated, from the ad's own words), Letters? (Yes if it asks for
    recommendation letters and says how; Waiting if references are contacted later or the ad does

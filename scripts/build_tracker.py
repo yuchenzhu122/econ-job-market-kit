@@ -3,9 +3,10 @@
   python3 scripts/build_tracker.py              academic tracker  (<job_market_dir>/<tracker_file>)
   python3 scripts/build_tracker.py --industry   industry tracker  (<industry.dir>/<industry.tracker_file>)
 
-Both use the same core columns (Employer, Position, Type, Apply Via, Link, Deadline, Letters Due,
+Both use the same core columns (Employer, Position, Apply Via, Link, Deadline, Letters Due,
 Status, Submitted, Letters?, one column per letter writer, Notes; headers in row 4), so the Leads,
-letter-list and mail-check scripts work on either. Refuses to overwrite an existing file without --force.
+letter-list and mail-check scripts work on either. The industry tracker starts with Fit and
+Category (it has no Type: Category already says what kind of job it is). Refuses to overwrite an existing file without --force.
 """
 import datetime as dt
 import os
@@ -57,7 +58,6 @@ if IND:
         "Econ / Consulting", "Causal / Data Science", "Pricing / Marketplace", "Finance / Quant"]
     lists = {
         "Category": CATS + ["Other"],
-        "Type": ["Consulting", "Tech", "Finance", "Think tank / Research", "Government", "Other"],
         "Platform": ["Employer website", "Workday", "Greenhouse", "Lever", "Ashby", "iCIMS", "Taleo",
                      "LinkedIn Easy Apply", "Indeed", "Handshake", "Email", "Other"],
         "Status": ["Not started", "In progress", "Submitted", "OA / Case", "Interview", "Final round", "Offer",
@@ -70,6 +70,7 @@ if IND:
         "Verdict": ["pursue", "gap", "skip"],
         "Resume": ["To tailor", "Drafted", "Final"],
         "Form Answers": ["To write", "Drafted", "Final", "None"],
+        "Fit": ["High", "Medium", "Low"],
     }
     DONE = ["Submitted", "OA / Case", "Interview", "Final round", "Offer", "Rejected", "Withdrawn"]
 else:
@@ -102,11 +103,11 @@ LETTERS_TO_NOTE = ("How writers send their letter, from the ad (also on the writ
                    "'Interfolio: the system emails you a request' or 'Email to recruiting@firm.com'.")
 if IND:
   cols = [  # header, width, kind, note
+    ("Fit", 9, "in", "High / Medium / Low: how well the job matches your profile (from the scan, or Claude's read of the posting)."),
     ("Category", 15, "in", "Which direction: " + " / ".join(lists["Category"])),
     ("Employer", 24, "in", None),
     ("Position", 28, "in", None),
     ("Level", 11, "in", "e.g. Associate, Economist, Senior; from the posting"),
-    ("Type", 13, "in", "Consulting / Tech / Finance / ..."),
     ("Location", 16, "in", "City, or Remote / Hybrid"),
     ("Source", 12, "in", "Where you found it"),
     ("Apply Via", 15, "in", "Application system"),
@@ -169,7 +170,7 @@ tr.row_dimensions[4].height = 22
 def dv(listname, col):
     v = DataValidation(type="list", formula1=f"={RANGE[listname]}", allow_blank=True)
     tr.add_data_validation(v); v.add(f"{col}{FIRST}:{col}{LAST}")
-for head, name in (("Track", "Track"), ("Category", "Category"), ("Type", "Type"), ("Apply Via", "Platform"),
+for head, name in (("Track", "Track"), ("Fit", "Fit"), ("Category", "Category"), ("Type", "Type"), ("Apply Via", "Platform"),
                    ("Status", "Status"), ("Letters?", "Yes/No"), ("Cover Letter", "Cover Letter"), ("Source", "Source"),
                    ("Visa", "Visa"), ("Verdict", "Verdict"), ("Resume", "Resume"), ("Form Answers", "Form Answers")):
     if head in C and name in lists:
@@ -181,6 +182,8 @@ d.error = "Enter a date, e.g. 11/15/2026."; tr.add_data_validation(d); d.add(f"{
 d.add(f"{C['Submitted']}{FIRST}:{C['Submitted']}{LAST}")
 d.add(f"{C['Letters Due']}{FIRST}:{C['Letters Due']}{LAST}")
 
+CENTER = ("Fit", "Track", "Type", "Category", "Source", "Status", "Verdict", "Visa", "Resume", "Cover Letter",
+          "Form Answers", "Letters?")
 E, DL, ST, LT, SD = C["Employer"], C["Deadline"], C["Status"], C["Letters?"], C["_sort"]
 for r in range(FIRST, LAST + 1):
     tr[f"{C['Days Left']}{r}"] = (f'=IF(OR({DL}{r}="",' + ",".join(f'{ST}{r}="{x}"' for x in DONE)
@@ -191,7 +194,7 @@ for r in range(FIRST, LAST + 1):
                                f'+COUNTIFS(${LT}${FIRST}:{LT}{r},"Yes",${SD}${FIRST}:{SD}{r},{SD}{r}),"")')
     for i, (h, w, kind, note) in enumerate(cols, start=1):
         cell = tr.cell(row=r, column=i); cell.font = fb; cell.border = bd
-        cell.alignment = ctr if kind in ("date", "auto", "letter") or h in ("Letters?", "Status", "Track", "Category", "Verdict", "Visa", "Resume", "Form Answers") else wrap
+        cell.alignment = ctr if kind in ("date", "auto", "letter") or h in CENTER else wrap
         if kind == "auto":
             cell.fill = grey
         if kind == "date":
@@ -201,8 +204,8 @@ for h in ("_sort", "_order"):
     tr.column_dimensions[C[h]].hidden = True
 
 examples = [
-    {"Category": lists["Category"][0], "Employer": "EXAMPLE – Consulting Firm", "Position": "Associate (PhD Economics)",
-     "Level": "Associate", "Type": "Consulting", "Location": "Boston, MA", "Source": "LinkedIn", "Apply Via": "Workday",
+    {"Fit": "High", "Category": lists["Category"][0], "Employer": "EXAMPLE – Consulting Firm", "Position": "Associate (PhD Economics)",
+     "Level": "Associate", "Location": "Boston, MA", "Source": "LinkedIn", "Apply Via": "Workday",
      "Link": "https://example.com/careers", "Status": "Not started", "Verdict": "pursue", "Visa": "Sponsors",
      "Resume": "To tailor", "Cover Letter": "To write", "Letters?": "No", "Notes": "Ask alum on the team for a referral."},
 ] if IND else [
@@ -222,10 +225,10 @@ for k, ex in enumerate(examples):
         c = tr[f"{C[h]}{r}"]; c.value = v; c.font = fex
         if h == "Link":
             c.hyperlink = v
-tr.freeze_panes = f"C{FIRST}"
+tr.freeze_panes = f"{C['Position']}{FIRST}"   # keep everything up to Employer in view
 tr.auto_filter.ref = f"A4:{C['Notes']}{LAST}"
 
-GROUP = "Category" if IND else "Track"      # first column: colored by group, counted on Summary
+GROUP = "Category" if IND else "Track"      # colored by group, counted on Summary, counted on Summary
 rk = f"{C[GROUP]}{FIRST}:{C[GROUP]}{LAST}"; tk = f"${C[GROUP]}{FIRST}"
 PALETTE = [("DDEBF7", "1F3864"), ("E2EFDA", "375623"), ("FFF2CC", "7F6000"), ("FCE4D6", "833C0B"), ("EDEDED", "404040")]
 for (fill, color), val in zip(PALETTE, lists[GROUP]):
@@ -252,6 +255,12 @@ for head in ("Resume", "Form Answers"):
         k, rng = f"${C[head]}{FIRST}", f"{C[head]}{FIRST}:{C[head]}{LAST}"
         for val, f1, c1 in (("To tailor", "F8CBAD", "9C0006"), ("To write", "F8CBAD", "9C0006"),
                             ("Drafted", "FFEB9C", "9C5700"), ("Final", "C6EFCE", "006100")):
+            cfr(tr, rng, f'{k}="{val}"', f1, c1)
+for head, vals in (("Fit", (("High", "C6EFCE", "006100"), ("Medium", "FFEB9C", "9C5700"), ("Low", "EDEDED", "7F7F7F"))),
+                   ("Letters?", (("Yes", "C6EFCE", "006100"), ("Waiting", "FFEB9C", "9C5700"), ("No", "EDEDED", "7F7F7F")))):
+    if head in C:
+        k, rng = f"${C[head]}{FIRST}", f"{C[head]}{FIRST}:{C[head]}{LAST}"
+        for val, f1, c1 in vals:
             cfr(tr, rng, f'{k}="{val}"', f1, c1)
 if "Verdict" in C:
     k, rng = f"${C['Verdict']}{FIRST}", f"{C['Verdict']}{FIRST}:{C['Verdict']}{LAST}"
@@ -328,7 +337,7 @@ rm = wb.create_sheet("Read Me", 0)
 rm["A1"] = "How to use (30 seconds)"; rm["A1"].font = ft
 steps = [
     ("1  Find a job", "The industry scan (ask Claude 'scan for industry jobs' / 扫业界职位) reads your LinkedIn / Indeed job-alert emails and the career pages of the companies in config.json, and writes the promising ones to Leads. Jobs already in your academic tracker are flagged, not added twice. Set Decision = Add, then click ▶ Update Tracker. You can also paste a link into Link yourself."),
-    ("2  Materials", "Ask Claude 'apply to <Employer>' (给XX做材料). It reads the posting, fills the row (Category, Level, Visa, Verdict...), tailors a one-page resume from your master in My Materials, writes a cover letter if needed and short answers for the form, all into Industry 2026-27/<Employer> - <Role>/."),
+    ("2  Materials", "Ask Claude 'apply to <Employer>' (给XX做材料). It reads the posting, fills the row (Fit, Category, Level, Visa, Verdict...), tailors a one-page resume from your master in My Materials, writes a cover letter if needed and short answers for the form, all into Industry 2026-27/<Employer> - <Role>/."),
     ("3  Fill the form", "Open the application page in Chrome and sign in yourself. Claude can fill the basic fields from your knowledge base and upload the PDFs after you confirm; it never types passwords, ID numbers or EEO answers and never clicks Submit."),
     ("4  Letters", "Set Letters? = Yes for jobs that ask for recommendation letters: they appear on the same shared Letter Requests list as your academic jobs."),
     ("5  Submitted", "Change Status to Submitted and type the date in Submitted (or let the mail check do it), then keep Status current: OA / Case, Interview, Final round, Offer."),

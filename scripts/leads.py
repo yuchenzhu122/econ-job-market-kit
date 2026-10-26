@@ -423,7 +423,7 @@ def promote(cfg, path, kind="academic"):
         if kind != "industry":
             row["Carnegie"] = g(14)
         if kind == "industry":
-            row.update({"Track": None, "Category": g(5), "Type": g(6) or "Other", "Location": g(7),
+            row.update({"Track": None, "Fit": g(2), "Category": g(5), "Location": g(7),
                         "Source": source_name(g(11)), "Resume": "To tailor", "Cover Letter": None,
                         "Form Answers": "To write"})
         for h, v in row.items():

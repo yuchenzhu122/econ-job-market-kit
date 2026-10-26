@@ -162,7 +162,7 @@ def _tracker_rows(cfg, src, hand, prev):
     """Rows needing letters from one tracker, with what writers typed on the shared list (prev)."""
     ws = load_workbook(src, data_only=False)["Tracker"]
     hdr = {ws.cell(row=4, column=c).value: c for c in range(1, ws.max_column + 1) if ws.cell(row=4, column=c).value}
-    need = ["Employer", "Position", "Type", "Link", "Deadline", "Status", "Letters?"]  # Apply Via is optional
+    need = ["Employer", "Position", "Link", "Deadline", "Status", "Letters?"]  # Apply Via is optional; Type (or Category) too
     missing = [h for h in need if h not in hdr]
     if missing:
         raise SystemExit(f"{os.path.basename(src)} is missing columns: {missing}")
@@ -194,7 +194,8 @@ def _tracker_rows(cfg, src, hand, prev):
         for w in cfg["letter_writers"]:       # the mail check confirmed this letter: show it to everyone
             if w in hdr and str(get(w) or "").strip() in ("Received", "Uploaded"):
                 got[w] = "Received"
-        rows.append({"Deadline": d, "Letters Due": due, "Submitted": sub, "Employer": emp, "Position": get("Position"), "Type": get("Type"),
+        rows.append({"Deadline": d, "Letters Due": due, "Submitted": sub, "Employer": emp, "Position": get("Position"),
+                     "Type": next((get(c) for c in ("Type", "Category") if c in hdr), None),
                      "Field": field,
                      "Letters To": letters_to, "Link": get("Link"), "Status": status,
                      **{h: got.get(h, "") for h in hand}})

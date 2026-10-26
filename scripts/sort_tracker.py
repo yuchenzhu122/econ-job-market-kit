@@ -32,6 +32,18 @@ def at(formula, r):
                   formula)
 
 
+def fit_colors(ws, col):
+    """Center the Fit column and color it: High green, Medium yellow, Low grey."""
+    from openpyxl.formatting.rule import FormulaRule
+    from openpyxl.styles import Alignment, Font, PatternFill
+    k = f"${L(col)}5"
+    for val, fill, color in (("High", "C6EFCE", "006100"), ("Medium", "FFEB9C", "9C5700"), ("Low", "EDEDED", "7F7F7F")):
+        ws.conditional_formatting.add(f"{L(col)}5:{L(col)}154", FormulaRule(
+            formula=[f'{k}="{val}"'], fill=PatternFill("solid", fgColor=fill), font=Font(color=color)))
+    for r in range(5, 155):
+        ws.cell(row=r, column=col).alignment = Alignment(horizontal="center", vertical="top", wrap_text=True)
+
+
 def prune_skip(wb):
     """Delete Tracker rows with Verdict = skip; set the matching Leads row's Decision to Pass.
     Returns the (employer, position) pairs removed."""
@@ -70,6 +82,7 @@ def sort_sheet(wb, dry_run=False, cfg=None):
     H = tracker_headers(ws)
     if "Fit" not in H:
         H["Fit"] = ensure_text_column(ws, "Fit", width=9)
+        fit_colors(ws, H["Fit"])
     notes, fitc = H["Notes"], H["Fit"]
     status_order = []
     li = wb["Lists"]

@@ -1,5 +1,6 @@
 """Shared helpers: load config.json from the repo root and resolve paths."""
 import json
+from copy import copy
 import os
 import re
 
@@ -208,7 +209,7 @@ def restore_dropdowns(wb, writers):
     have = {str(c) for v in tr.data_validations.dataValidation for c in v.sqref.ranges}
     lists = {li.cell(row=3, column=c).value: L(c) for c in range(1, li.max_column + 1) if li.cell(row=3, column=c).value}
     H = {tr.cell(row=4, column=c).value: L(c) for c in range(1, tr.max_column + 1) if tr.cell(row=4, column=c).value}
-    want = {"Track": "Track", "Type": "Type", "Apply Via": "Platform", "Status": "Status",
+    want = {"Track": "Track", "Type": "Type", "Fit": "Fit", "Apply Via": "Platform", "Status": "Status",
             "Letters?": "Yes/No", "Cover Letter": "Cover Letter", **{w: "Letter" for w in writers},
             # industry tracker only (missing lists are skipped)
             "Category": "Category", "Source": "Source", "Visa": "Visa", "Verdict": "Verdict",
@@ -320,8 +321,11 @@ def ensure_text_column(ws, name, width=22):
     c.fill = PatternFill("solid", fgColor=src.fill.fgColor.rgb)
     c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     ws.column_dimensions[L(col)].width = width
-    for r in range(5, 155):
-        ws.cell(row=r, column=col).alignment = Alignment(wrap_text=True, vertical="top")
+    for r in range(5, 155):   # set the font, else new cells show Excel's default (e.g. 宋体 11)
+        cell = ws.cell(row=r, column=col)
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        cell.font = Font(name=src.font.name, size=src.font.sz)
+        cell.border = copy(ws.cell(row=r, column=H["Position"]).border)
     widen_filter(ws, col)
     return col
 
@@ -346,7 +350,10 @@ def ensure_date_column(ws, name):
         if name in H:
             ws.column_dimensions[L(H[name])].hidden = True
     for r in range(5, 155):
-        ws.cell(row=r, column=col).number_format = "mmm d, yyyy"
+        cell = ws.cell(row=r, column=col)
+        cell.number_format = "mmm d, yyyy"
+        cell.font = Font(name=src.font.name, size=src.font.sz)
+        cell.border, cell.alignment = copy(src.border), Alignment(horizontal="center", vertical="top", wrap_text=True)
     d = DataValidation(type="date", operator="greaterThan", formula1="DATE(2026,1,1)", allow_blank=True)
     d.error = "Enter a date, e.g. 11/15/2026."
     ws.add_data_validation(d)
