@@ -15,25 +15,38 @@ JMP topic, and that you would welcome an interview), with real tailoring only fo
 | 1 | `intro` | Position applied for, Ph.D. program and completion date, fields. |
 | 2 | `jmp` | Question, data and method, main findings, why it matters. |
 | 3 | `other_research` | One or two other papers, coauthors named, one result each. |
+| 3b | `agenda` (optional) | Research plans: the next step of the JMP and of other projects, and the approach that ties them together. Tenure committees ask where the research goes next. |
 | 4 | `teaching` | Short credibility signal: instructor of record, evaluations, courses you can teach. |
 | 5 | fit | 2 to 3 sentences (under ~60 words, to stay on one page) built from the requirement map (SKILL.md step 2a): the strongest real match first (a field the ad names or "particularly" wants, a group or center on the department site), then the duties or criteria the ad stresses that the other paragraphs do not cover. Skip a point rather than write a generic sentence. |
 | 6 | `closing` | Enclosures, letter writers, thanks. |
 
-## B. Teaching-focused (liberal arts colleges, regional universities, teaching tracks, community colleges)
+## B. Teaching-focused (`teaching`: universities, teaching tracks, community colleges; `lac`: liberal arts colleges)
 
-Committees here read the letter closely and look for evidence of teaching and of interest in
-*their* institution (Holmes and Colander on liberal arts college hiring; UNC Writing Center;
-Binghamton career center; Inside Higher Ed). Teaching comes first and takes the most space;
-research is condensed and tied to students. Up to two pages is normal.
+Committees here read the letter closely and often read it first: they look for evidence that you
+want a teaching job and *their* institution, not a back-up (Holmes and Colander on liberal arts
+college hiring; UNC Writing Center; Binghamton career center; Inside Higher Ed; M. McCoy Dowdy's
+job market advice). Write the letter as the highlights of the other documents, as if the committee
+decided from it alone: one memorable teaching "brand" (a common thread a committee can note in one
+line) and the key points of the teaching statement, stated briefly; the detailed classroom examples
+and evaluations stay in the teaching statement and evaluations. Teaching comes first; research is
+condensed and tied to students. One page unless the user wants more.
 
 | # | Paragraph | Content |
 |---|-----------|---------|
-| 1 | `intro_teaching` | Position, degree and date, and that teaching is central to the career you want; one line on research fields. |
-| 2 | `teaching_approach` | How you teach, with concrete classroom examples (not a philosophy in the abstract). |
-| 3 | `teaching_evidence` | Evaluations and what you changed in response; help outside class; relevant experience with students. |
-| 4 | `research_brief` | Research in a few sentences, plainly worded, connected to students and teaching. |
-| 5 | fit | The longest tailored part (3 to 6 sentences): named courses from *their* catalog or ad that you can teach, their student population or mission as the school describes it, teaching load or format named in the ad (e.g. online, large intro sections), and why this kind of institution. |
-| 6 | `closing_teaching` | Enclosures (teaching statement, evaluations), letter writers, thanks. |
+| 1 | `intro_teaching` | Position, degree and date, teaching experience in one or two lines. |
+| 2 | match (`--match`) | Per ad, 2 to 3 sentences: the fields, courses and duties the ad names that you can really cover, in its words (its course titles). |
+| 3 | `teaching_approach` | The brand and the teaching statement's key points, briefly; at most one short example; why you teach this way. |
+| 4 | `research_brief` | Research in one to three plain sentences, connected to students (how they can join it). |
+| 5 | fit | Per school, 2 to 4 sentences: why this school, in its own words (students, mission, load or format, named programs such as undergraduate research or short terms); large teaching universities: how you would run large sections. |
+| 6 | `closing_teaching` | Enclosures, letter writers, thanks. |
+
+`lac` uses the same order and takes `<key>_lac` paragraphs where the knowledge base has them:
+liberal arts colleges stress undergraduate research and close teaching; universities stress
+large sections and, where there are graduate programs, graduate teaching.
+
+`teaching_evidence` (evaluations, what you changed) is optional in the knowledge base and no
+longer part of the default order; put one evaluation sentence in `intro_teaching` if you want it
+in the letter.
 
 ## Rules for the fit paragraph (both templates)
 

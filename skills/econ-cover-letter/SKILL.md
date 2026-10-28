@@ -55,10 +55,10 @@ there first), otherwise in `config.json`
    title or "particularly", repeated, or listed as essential first). Only rows with real
    evidence may go into the letter; "no evidence" rows are reported to the user, never
    papered over.
-3. **Pick the template** and read `templates.md` (next to this file): `teaching` for
-   teaching-focused jobs (teaching professor, lecturer, liberal arts college, regional or
-   teaching-oriented university, community college; Type = Teaching-focused); otherwise
-   `research`. The two templates differ in order, length and what the fit paragraph must do.
+3. **Pick the template** and read `templates.md` (next to this file): `lac` for liberal arts
+   colleges; `teaching` for other teaching-focused jobs (teaching professor, lecturer, regional
+   or teaching-oriented university, universities with graduate programs, community college);
+   otherwise `research`. The templates differ in order, length and what the fit paragraph must do.
 4. **Write the fit paragraph from the map**, covering the top-ranked rows with evidence,
    in the ad's own key words where they are true, each claim tied to a concrete fact
    (a course, a number, a method, a dataset). Follow `templates.md`:
@@ -70,11 +70,12 @@ there first), otherwise in `config.json`
      explicitly asks the letter to show how the candidate meets its criteria and the rows
      do not fit, tell the user which rows were left out (they may shorten a shared
      paragraph for that letter).
-   - `teaching`: 3–6 sentences, under ~150 words. Open the department's course listing or
-     catalog and name 2–3 of *their* courses the user can teach (from `teaching_evidence` in
-     config); use the student population, mission, load or format as the school itself
-     describes them; say why this kind of institution, using the user's stated preference
-     for teaching-centered jobs. Answer anything the ad asks the letter to address.
+   - `teaching`: two tailored parts. `--match` (after the opening, 2–3 sentences): the
+     fields, courses and duties the ad names that the user can cover, in the ad's words; open
+     the department's course listing and name 2–3 of *their* courses. `--fit` (before the
+     closing, 2–4 sentences, under ~90 words): why this school, from its own pages (student
+     population, mission, load, format, named programs); answer anything the ad asks the
+     letter to address. Keep the whole letter to one page unless the user wants more.
    Do not repeat what the shared paragraphs already say; point to it with a new angle or
    leave it out.
    Facts about the school only from its ad and pages; facts about the user only from
@@ -87,7 +88,8 @@ there first), otherwise in `config.json`
    ```bash
    cd <repo>/scripts
    python3 make_letter.py --employer "<Employer>" --folder "<Employer as in the tracker>" \
-     --dept "<Department of ...>" --position "<exact title>" --variant <research|teaching> --fit "<paragraph>" \
+     --dept "<Department of ...>" --position "<exact title>" --variant <research|teaching|lac> \
+     [--match "<teaching: how you meet the ad>"] --fit "<paragraph>" \
      --enclosures "<what is actually attached, e.g. CV, job market paper, and teaching evaluations>"
    ```
    Options: `--short jmp,other_research,teaching` uses the `<key>_short` versions of shared

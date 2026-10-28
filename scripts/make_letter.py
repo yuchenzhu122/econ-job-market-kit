@@ -4,8 +4,13 @@
       --position "Assistant Professor of Economics" --variant research \
       --fit "Two to four sentences on why this department."
 
---variant research   research first, one page (research universities, policy schools)
---variant teaching   teaching first, up to two pages (liberal arts colleges, teaching-focused jobs)
+--variant research   research first (research universities, policy schools); adds an "agenda" paragraph
+                     (research plans) when the knowledge base has one
+--variant teaching   teaching first (teaching-focused jobs at universities, including those with graduate
+                     programs): opening, --match (how you meet this ad), teaching, research, --fit (why this
+                     school), closing
+--variant lac        the same order for liberal arts colleges; uses "<key>_lac" paragraphs where the
+                     knowledge base has them (e.g. teaching_approach_lac, research_brief_lac)
 --variant industry   industry jobs: kb opener, --body (flagship project + matching experience), --fit
                      ("why them"), kb closer; one page, to <industry dir>/<Employer> - <position>/
 See skills/econ-cover-letter/templates.md for what each paragraph does.
@@ -30,8 +35,9 @@ import re
 from common import industry_path, kb_sections, letter_dir, letterhead, load_config, run_pdflatex, tex_escape
 
 ORDER = {
-    "research": ["intro", "jmp", "other_research", "teaching", "fit", "closing"],
-    "teaching": ["intro_teaching", "teaching_approach", "teaching_evidence", "research_brief", "fit", "closing_teaching"],
+    "research": ["intro", "jmp", "other_research", "agenda", "teaching", "fit", "closing"],
+    "teaching": ["intro_teaching", "match", "teaching_approach", "research_brief", "fit", "closing_teaching"],
+    "lac": ["intro_teaching", "match", "teaching_approach", "research_brief", "fit", "closing_teaching"],
     "industry": ["industry_intro", "body", "fit", "industry_closing"],
 }
 
@@ -43,6 +49,8 @@ def main():
     ap.add_argument("--position", default="Assistant Professor")
     ap.add_argument("--variant", choices=list(ORDER), default="research")
     ap.add_argument("--fit", default="")
+    ap.add_argument("--match", default="", help="teaching: how the candidate meets this ad (fields, courses, duties); "
+                    "goes right after the opening. Omitted: no match paragraph")
     ap.add_argument("--body", default="", help="industry: the job-specific middle paragraph(s); blank line = new paragraph")
     ap.add_argument("--out-dir", default="", help="where to write the letter (default: by variant)")
     ap.add_argument("--address", default="")
@@ -68,6 +76,12 @@ def main():
     paras.update({k: re.sub(r"\{([a-z\\_]+)\}", lambda m: "{" + m.group(1).replace("\\_", "_") + "}", tex_escape(v))
                   for k, v in kb_sections(cfg, "10-cover-letter-kb.md").items()})
     order = list(ORDER[a.variant])
+    if not a.match.strip() and "match" in order:
+        order.remove("match")
+    if "agenda" in order and "agenda" not in paras:      # optional research-agenda paragraph
+        order.remove("agenda")
+    if a.variant == "lac":                                # liberal arts colleges: "<key>_lac" when the kb has one
+        order = [k + "_lac" if k + "_lac" in paras else k for k in order]
     if a.fit_first and "fit" in order:
         order.remove("fit")
         order.insert(1, "fit")
@@ -75,14 +89,15 @@ def main():
         if k not in order:
             raise SystemExit(f"--short {k}: not a paragraph of --variant {a.variant} ({order})")
         order[order.index(k)] = k + "_short"
-    missing = [k for k in order if k not in ("fit", "body") and k not in paras]
+    missing = [k for k in order if k not in ("fit", "body", "match") and k not in paras]
     if missing:
         raise SystemExit(f"10-cover-letter-kb.md (or config.json cover_letter) is missing {missing} "
                          f"(needed for --variant {a.variant})")
     if a.variant == "industry" and not a.body.strip():
         raise SystemExit("--variant industry needs --body (the job-specific middle paragraph).")
     middle = "\n\n".join(tex_escape(p.strip()) for p in a.body.split("\n\n") if p.strip())
-    body = [fit if k == "fit" else middle if k == "body" else paras[k].format(**fill) for k in order]
+    body = [fit if k == "fit" else middle if k == "body" else tex_escape(a.match.strip()) if k == "match"
+            else paras[k].format(**fill) for k in order]
     if a.enclosures.strip():
         body[-1], n = re.subn(r"^I have enclosed [^.]*\.", lambda m: "I have enclosed my " + tex_escape(a.enclosures.strip()) + ".", body[-1])
         if not n:
