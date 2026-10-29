@@ -21,7 +21,9 @@ Sources (all public, machine-readable):
 
 Rule-based pre-filter (settings in config.json "scan"): section / position type, rank
 (drops senior-only and postdoc/visiting), field (JEL prefixes, categories, keywords),
-deadline not passed, not already seen, not already in the tracker. What survives is
+deadline not passed, not already seen, not already in the tracker. JOE and EJM nonacademic
+postings skip the section, rank and field rules: all of them reach Leads, Skip included
+(industry firms go to the industry Leads, policy jobs to the academic Leads plus a copy there). What survives is
 written to scan_new.json for Claude to read in full and judge fit (see skills/econ-job-scan).
 Only postings the rules drop are remembered as seen here; candidates stay new until Claude has
 judged them (leads.py add writes every judged posting, Skip included, to Leads and marks it seen),
@@ -287,6 +289,13 @@ def rss_details(x):
 
 def keep(x, sc, today):
     why = []
+    if x["source"] in ("JOE", "EJM") and "nonacademic" in x["section"].lower():
+        # every JOE / EJM nonacademic posting (JOE: full-time and "Other Nonacademic"; EJM: "Other
+        # nonacademic") reaches Leads, Skip included, so the user sees what was passed over;
+        # only a passed deadline or listing end drops it here
+        if (x["deadline"] and x["deadline"] < today) or (x.get("end") and x["end"] < today):
+            return False, "deadline"
+        return True, ""
     if x["source"] == "JOE":
         if x["section"] not in sc["joe_sections"]:
             return False, "section"

@@ -7,7 +7,9 @@ Add --industry to work on the industry tracker instead of the academic one.
 
 Before a posting is written to Leads (or promoted), every tracker is checked for the same job (same
 link, or same employer and a near-identical title). A job already in a Tracker sheet is not added
-again; one only in the other tracker's Leads is added with a flag.
+again; one only in the other tracker's Leads is added with a flag. Jobs the academic scan found
+(JOE, EJM, IMF, WB) come first: when an industry posting from another source (LinkedIn, Indeed,
+NABE) matches one of them in the industry Leads, it is written as Skip with the reason.
 
 evaluated.json is a list of objects with keys:
   id, url, source, employer, position, track (industry: category), type, location, deadline (YYYY-MM-DD or ""),
@@ -127,8 +129,13 @@ def existing_index(cfg):
                 also = re.findall(r"https?://[^\s,;]+", str(g("Flags") or ""))
                 out.append({"kind": kind, "sheet": sheet, "row": r, "link": norm_link(g("Link")),
                             "also": {norm_link(u) for u in also},
-                            "emp": _words(emp), "pos": set(_words(g("Position"))), "decision": g("Decision")})
+                            "emp": _words(emp), "pos": set(_words(g("Position"))), "decision": g("Decision"),
+                            "source": str(g("Source") or "")})
     return out
+
+
+LEVELS = {"i", "ii", "iii", "iv", "junior", "senior", "sr", "lead", "principal", "staff",
+          "vp", "director", "manager", "intern", "internship", "summer", "postdoctoral", "postdoc"}
 
 
 def find_existing(index, link, employer, position):
@@ -139,8 +146,13 @@ def find_existing(index, link, employer, position):
         if link and (e["link"] == link or link in e.get("also", ())):
             hits.append(e)
             continue
-        same_emp = emp and e["emp"] and (emp == e["emp"] or " ".join(emp) in " ".join(e["emp"])
-                                         or " ".join(e["emp"]) in " ".join(emp))
+        if link and e["link"] and link.split("/")[0] == e["link"].split("/")[0]:
+            continue        # two different links on the same board are two postings (e.g. JOE ads per field)
+        # whole words: "ie university" must not match "wilfrid laurier university"
+        a, b = f" {' '.join(emp)} ", f" {' '.join(e['emp'])} "
+        same_emp = emp and e["emp"] and (a in b or b in a)
+        if pos & LEVELS != e["pos"] & LEVELS:
+            continue        # Economist I vs II, Associate vs VP: different jobs
         if same_emp and pos and e["pos"] and len(pos & e["pos"]) / len(pos | e["pos"]) >= 0.6:
             hits.append(e)
     return hits
@@ -212,6 +224,15 @@ def add(cfg, path, items, kind="academic"):
             hits += [e for e in find_existing(index, u, None, None) if e not in hits]
         mine = [e for e in hits if e["kind"] == kind]
         tracked = [e for e in hits if e["kind"] != kind and e["sheet"] == "Tracker"]
+        first_found = [e for e in mine if e["sheet"] == "Leads" and e["source"] in ACADEMIC_SOURCES]
+        if (kind == "industry" and first_found and not tracked and len(first_found) == len(mine)
+                and x.get("source") not in ACADEMIC_SOURCES):
+            # the academic scan found it first: this copy from another board is kept as a grey Skip
+            x["fit"], x["fit_reason"] = "Skip", "Found first by the academic scan"
+            x["why"] = (f"Already in {where(first_found[0])} (from {first_found[0]['source']}); follow it there. "
+                        + (x.get("why") or "")).strip()
+            keep.append(x)
+            continue
         # same job already in this tracker (same link, or same employer and title), or in the other Tracker
         if mine or tracked:
             skipped.append(f"{x.get('employer')} | {x.get('position')}: already in "
@@ -329,6 +350,7 @@ def ad_texts(cfg, kind="academic"):
 IND_PLATFORMS = [("myworkdayjobs", "Workday"), ("greenhouse", "Greenhouse"), ("lever.co", "Lever"),
                  ("ashbyhq", "Ashby"), ("icims", "iCIMS"), ("taleo", "Taleo"), ("linkedin.com", "LinkedIn Easy Apply"),
                  ("indeed.", "Indeed")]
+ACADEMIC_SOURCES = ("JOE", "EJM", "IMF", "WB")     # boards the academic scan reads
 SOURCES = {"LI": "LinkedIn", "IND": "Indeed", "NABE": "NABE", "JOE": "JOE"}
 
 

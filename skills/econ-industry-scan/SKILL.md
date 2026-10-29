@@ -77,12 +77,15 @@ Write `industry_eval.json` with the Write tool; no ad-hoc scripts.
    then level, location, anything unusual. Dates absolute.
 5. `leads.py add --industry <file>`. It checks every tracker: a job already in the academic
    tracker is not added (reported as skipped); one only in academic Leads is added with a flag.
+   Jobs the academic scan found first (Source JOE / EJM / IMF / WB in these Leads) win: the same
+   job from LinkedIn, Indeed or NABE is written as a grey Skip with the reason ("Already in
+   industry Leads row N (from JOE)"); keep it in `industry_eval.json` so it is marked seen.
    Report skipped duplicates.
 6. Report in the user's language: fetched / new / High / Medium / Low / skipped (and why), the
    High ones (employer, title, category, location, visa flag), source errors.
 
-JOE's Full-Time Nonacademic consulting and tech postings come from the academic scan
-(econ-job-scan), which writes them to this industry Leads sheet.
+JOE's and EJM's nonacademic postings come from the academic scan (econ-job-scan): industry firms
+are written to this industry Leads sheet, and policy jobs are copied here from the academic Leads.
 
 ## B. Promote ("add my industry leads to the tracker")
 
