@@ -4,8 +4,8 @@
       --position "Assistant Professor of Economics" --variant research \
       --fit "Two to four sentences on why this department."
 
---variant research   research first (research universities, policy schools); adds an "agenda" paragraph
-                     (research plans) when the knowledge base has one
+--variant research   research first (research universities, policy schools): opening, --match, research,
+                     short teaching, --fit, closing; adds an "agenda" paragraph when the knowledge base has one
 --variant teaching   teaching first (teaching-focused jobs at universities, including those with graduate
                      programs): opening, --match (how you meet this ad), teaching, research, --fit (why this
                      school), closing
@@ -32,10 +32,10 @@ import datetime as dt
 import os
 import re
 
-from common import industry_path, kb_sections, letter_dir, letterhead, load_config, run_pdflatex, tex_escape
+from common import job_dir, kb_sections, letter_dir, letterhead, load_config, run_pdflatex, tex_escape
 
 ORDER = {
-    "research": ["intro", "jmp", "other_research", "agenda", "teaching", "fit", "closing"],
+    "research": ["intro", "match", "jmp", "other_research", "agenda", "teaching", "fit", "closing"],
     "teaching": ["intro_teaching", "match", "teaching_approach", "research_brief", "fit", "closing_teaching"],
     "lac": ["intro_teaching", "match", "teaching_approach", "research_brief", "fit", "closing_teaching"],
     "industry": ["industry_intro", "body", "fit", "industry_closing"],
@@ -49,7 +49,7 @@ def main():
     ap.add_argument("--position", default="Assistant Professor")
     ap.add_argument("--variant", choices=list(ORDER), default="research")
     ap.add_argument("--fit", default="")
-    ap.add_argument("--match", default="", help="teaching: how the candidate meets this ad (fields, courses, duties); "
+    ap.add_argument("--match", default="", help="research / teaching / lac: how the candidate meets this ad (fields, courses, duties); "
                     "goes right after the opening. Omitted: no match paragraph")
     ap.add_argument("--body", default="", help="industry: the job-specific middle paragraph(s); blank line = new paragraph")
     ap.add_argument("--out-dir", default="", help="where to write the letter (default: by variant)")
@@ -128,7 +128,7 @@ Sincerely,\\[4pt]
     if a.out_dir:
         out_dir = os.path.expanduser(a.out_dir)
     elif ind:
-        out_dir = industry_path(cfg, re.sub(r'[/\\:*?"<>|]+', "-", f"{a.employer} - {a.position}").strip())
+        out_dir = job_dir(cfg, a.employer, a.position)
     else:
         out_dir = letter_dir(cfg, a.folder or a.employer)
     os.makedirs(out_dir, exist_ok=True)

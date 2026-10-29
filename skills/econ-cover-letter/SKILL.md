@@ -55,10 +55,12 @@ there first), otherwise in `config.json`
    title or "particularly", repeated, or listed as essential first). Only rows with real
    evidence may go into the letter; "no evidence" rows are reported to the user, never
    papered over.
-3. **Pick the template** and read `templates.md` (next to this file): `lac` for liberal arts
-   colleges; `teaching` for other teaching-focused jobs (teaching professor, lecturer, regional
-   or teaching-oriented university, universities with graduate programs, community college);
-   otherwise `research`. The templates differ in order, length and what the fit paragraph must do.
+3. **Pick the template** and read `templates.md` (next to this file): `research` for
+   research-oriented jobs; for teaching-focused jobs choose by class size, not by the kind of
+   institution: `lac` (small classes: liberal arts colleges, or any school whose ad or pages
+   stress small classes or a low student-to-faculty ratio) or `teaching` (large sections, large
+   introductory courses). When the ad and the school's pages say nothing about class size, ask
+   the user. The templates differ in order, length and what the fit paragraph must do.
 4. **Write the fit paragraph from the map**, covering the top-ranked rows with evidence,
    in the ad's own key words where they are true, each claim tied to a concrete fact
    (a course, a number, a method, a dataset). Follow `templates.md`:

@@ -24,7 +24,8 @@ user come ONLY from the knowledge base and the masters in the materials index; f
 employer only from the posting and the employer's own pages. Writing guide: `resume_guide.md`
 next to this file.
 
-Per job: `<industry.dir>/<Employer> - <Role>/` holds the uploadable files (resume PDF, cover
+Per job: `<industry.dir>/<industry.jobs_dir>/<Employer> - <Role>/` (the job's folder; `jobs_dir` is optional,
+without it the folders sit in `industry.dir`) holds the uploadable files (resume PDF, cover
 letter PDF, form_answers.md) and `Job_Description.txt`, the saved posting;
 `<industry.dir>/_build/<id>/` holds the tailored section files.
 
@@ -34,7 +35,7 @@ letter PDF, form_answers.md) and `Job_Description.txt`, the saved posting;
    is not there, check the academic tracker too (`leads.find_existing`); if it is in neither,
    add a row (Employer, Position, Link, Status Not started) with openpyxl (never `data_only=True`).
 2. **Analyze** (one company, one role: everything below is written for this posting only). Read the posting (WebFetch; NABE pages in the built-in browser; Claude in Chrome or ask the user to paste it if
-   it needs a login) and save it as `<Employer> - <Role>/Job_Description.txt`: plain text, the
+   it needs a login) and save it as `Job_Description.txt` in the job's folder: plain text, the
    full posting (not a summary), its link and the date saved, without page menus, buttons or
    Markdown. Postings disappear after they close, and interviews come months later.
    Fill empty cells only: Fit (High / Medium / Low), Category, Level,
@@ -70,7 +71,7 @@ letter PDF, form_answers.md) and `Job_Description.txt`, the saved posting;
    (problem, data, method, result) and one more matching experience. `--fit`: why this
    employer and team, from their pages. 350–450 words total, one page, no em or en dashes, no
    generic praise. Set the Cover Letter column.
-5. **Form answers.** Write `<Employer> - <Role>/form_answers.md`: the posting's own questions
+5. **Form answers.** Write `form_answers.md` in the job's folder: the posting's own questions
    if known, else the usual ones (why us, tell us about yourself, a data project, work
    authorization — copy the exact wording from `00-personal-info.md`, salary — follow
    `12-application-form-kb.md`). Each under 100 words; facts from the knowledge base only. Leave

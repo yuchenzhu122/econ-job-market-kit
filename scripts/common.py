@@ -57,6 +57,13 @@ def industry_path(cfg, rel=""):
     return os.path.join(ind["dir"], rel)
 
 
+def job_dir(cfg, employer, role):
+    """Folder for one industry job's uploadable files: <industry.dir>/<industry.jobs_dir>/<Employer> - <Role>
+    (jobs_dir is optional; without it the job folders sit directly in industry.dir)."""
+    name = re.sub(r'[/\\:*?"<>|]+', "-", f"{employer} - {role}").strip()
+    return industry_path(cfg, os.path.join((cfg.get("industry") or {}).get("jobs_dir", ""), name))
+
+
 def tracker_path(cfg, kind="academic"):
     if kind == "industry":
         return industry_path(cfg, cfg["industry"].get("tracker_file", "08_Applications/Industry_Application_Tracker.xlsx"))

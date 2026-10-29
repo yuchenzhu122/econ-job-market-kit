@@ -145,6 +145,7 @@
     "dir": "~/Dropbox/Job Market/Industry 2026-27",
     "email": "<optional: email for industry applications and letters; default is the main email>",
     "tracker_file": "08_Applications/Industry_Application_Tracker.xlsx",
+    "jobs_dir": "09_Companies",
     "wants": "<which industry roles you want, in order of priority; locations; what to exclude>",
     "categories": {
       "Econ / Consulting": [

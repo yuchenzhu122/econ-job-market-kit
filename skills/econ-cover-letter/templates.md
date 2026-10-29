@@ -9,18 +9,25 @@ the order, length, and what the per-school paragraph must do. They never supply 
 Economics norm: one page, plain, research first. Many committees read it in under a minute;
 most letters need little tailoring (Cawley's job market guide: state the job, your fields and
 JMP topic, and that you would welcome an interview), with real tailoring only for close matches.
+Do not go on at length about research (Sims, Notre Dame job market slides): the detail lives in
+the JMP, research statement and letters, so "more research" means a sharper research identity
+and a visible pipeline, not a longer letter. Outside top departments committees do read the
+letter, so make the field and teaching match explicit, and the geographic or institutional match
+where it is true (Winkler, CSWEP News, Fall 2014). Close by saying you would welcome a meeting
+with the search committee.
 
 | # | Paragraph | Content |
 |---|-----------|---------|
 | 1 | `intro` | Position applied for, Ph.D. program and completion date, fields. |
+| 1b | match (`--match`) | Per ad, 1 to 2 sentences: the fields and courses the ad names that your work covers, in its words. |
 | 2 | `jmp` | Question, data and method, main findings, why it matters. |
 | 3 | `other_research` | One or two other papers, coauthors named, one result each. |
-| 3b | `agenda` (optional) | Research plans: the next step of the JMP and of other projects, and the approach that ties them together. Tenure committees ask where the research goes next. |
+| 3b | `agenda` (optional) | Research plans, when they do not fit in `other_research`: the next step of the JMP and of other projects. Tenure committees ask where the research goes next; one line at the end of `other_research` is often enough. |
 | 4 | `teaching` | Short credibility signal: instructor of record, evaluations, courses you can teach. |
 | 5 | fit | 2 to 3 sentences (under ~60 words, to stay on one page) built from the requirement map (SKILL.md step 2a): the strongest real match first (a field the ad names or "particularly" wants, a group or center on the department site), then the duties or criteria the ad stresses that the other paragraphs do not cover. Skip a point rather than write a generic sentence. |
 | 6 | `closing` | Enclosures, letter writers, thanks. |
 
-## B. Teaching-focused (`teaching`: universities, teaching tracks, community colleges; `lac`: liberal arts colleges)
+## B. Teaching-focused (`lac`: small classes, e.g. liberal arts colleges; `teaching`: large sections)
 
 Committees here read the letter closely and often read it first: they look for evidence that you
 want a teaching job and *their* institution, not a back-up (Holmes and Colander on liberal arts
@@ -40,9 +47,10 @@ condensed and tied to students. One page unless the user wants more.
 | 5 | fit | Per school, 2 to 4 sentences: why this school, in its own words (students, mission, load or format, named programs such as undergraduate research or short terms); large teaching universities: how you would run large sections. |
 | 6 | `closing_teaching` | Enclosures, letter writers, thanks. |
 
-`lac` uses the same order and takes `<key>_lac` paragraphs where the knowledge base has them:
-liberal arts colleges stress undergraduate research and close teaching; universities stress
-large sections and, where there are graduate programs, graduate teaching.
+`lac` uses the same order and takes `<key>_lac` paragraphs where the knowledge base has them.
+Choose by class size: small-class schools stress close teaching and undergraduate research;
+large-section schools stress how you run large courses and, where there are graduate programs,
+graduate teaching.
 
 `teaching_evidence` (evaluations, what you changed) is optional in the knowledge base and no
 longer part of the default order; put one evaluation sentence in `intro_teaching` if you want it

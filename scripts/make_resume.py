@@ -11,7 +11,7 @@ and optionally _build/<id>/main.tex to reorder sections. Everything else comes f
 so a fix to the master reaches every later build. <id> = "<Employer>-<Role>" in lower case
 (printed by this script).
 
-Output: <industry dir>/<Employer> - <Role>/<First>_<Last>_Resume_<Employer>.pdf, checked to be
+Output: <industry dir>/<jobs_dir>/<Employer> - <Role>/<First>_<Last>_Resume_<Employer>.pdf, checked to be
 exactly one page (or --pages). The build folder keeps the .tex files so the PDF can be rebuilt.
 """
 import argparse
@@ -19,7 +19,7 @@ import os
 import re
 import shutil
 
-from common import industry_path, load_config, material_path, run_pdflatex
+from common import industry_path, job_dir, load_config, material_path, run_pdflatex
 
 
 def slug(s):
@@ -85,7 +85,7 @@ def main():
         raise SystemExit(f"LaTeX failed; run pdflatex in {build} to see the error.")
     n = pages(pdf)
     first, *rest = cfg["name"].split()
-    out_dir = industry_path(cfg, safe(f"{a.employer} - {a.role}"))
+    out_dir = job_dir(cfg, a.employer, a.role)
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, f"{first}_{(rest or [''])[-1]}_Resume_{safe(a.employer).replace(' ', '_')}.pdf")
     shutil.copy(pdf, out)
