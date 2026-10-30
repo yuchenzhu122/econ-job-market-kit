@@ -57,13 +57,13 @@ def row_keys(link, employer, position):
     return keys
 
 
-def _open(cfg):
+def _open(cfg, sheet=None):
     import warnings
     warnings.filterwarnings("ignore", module="google.*|urllib3.*")   # Python 3.9 / LibreSSL notices
     import gspread
     gc = gspread.service_account(filename=os.path.expanduser(cfg["google_credentials"]))
     book = gc.open_by_key(_sheet_id(cfg["letter_share_gsheet"]))
-    return book, book.sheet1
+    return book, (book.worksheet(sheet) if sheet else book.sheet1)
 
 
 def _header_row(vals):
@@ -72,31 +72,54 @@ def _header_row(vals):
 
 
 def read_writer_status(cfg, headers):
-    """{row key: {header: value}} for the given hand-filled headers, from the sheet as it is now."""
-    _, ws = _open(cfg)
-    vals = ws.get_all_values()
-    h = _header_row(vals)
-    if h is None:
-        return {}
-    head = vals[h]
-    col = {name: i for i, name in enumerate(head) if name}
+    """{row key: {header: value}} for the given hand-filled headers, from the sheet as it is now
+    (the main tab and, with config["letter_share_archive"], the archive tab)."""
+    book, ws = _open(cfg)
+    tabs = [ws]
+    archive = (cfg.get("letter_share_archive") or {}).get("sheet")
+    if archive:
+        tabs.append(book.worksheet(archive))
     out = {}
-    for row in vals[h + 1:]:
-        row = row + [""] * (len(head) - len(row))
-        got = {name: row[col[name]].strip() for name in headers if name in col and row[col[name]].strip()}
-        if got:
-            for k in row_keys(row[col["Link"]] if "Link" in col else "", row[col["Employer"]],
-                              row[col["Position"]] if "Position" in col else ""):
-                out[k] = got
+    for tab in tabs:
+        vals = tab.get_all_values()
+        h = _header_row(vals)
+        if h is None:
+            continue
+        head = vals[h]
+        col = {name: i for i, name in enumerate(head) if name}
+        for row in vals[h + 1:]:
+            row = row + [""] * (len(head) - len(row))
+            got = {name: row[col[name]].strip() for name in headers if name in col and row[col[name]].strip()}
+            if got:
+                for k in row_keys(row[col["Link"]] if "Link" in col else "", row[col["Employer"]],
+                                  row[col["Position"]] if "Position" in col else ""):
+                    out[k] = got
     return out
 
 
+def _sorted(rows, specs):
+    """rows sorted like a Google Sheets filter sort: specs in priority order, blanks last either way
+    (a sort by cell color is skipped)."""
+    for s in reversed([s for s in specs if not any(k.endswith(("Color", "ColorStyle")) for k in s)]):
+        i, desc = s["dimensionIndex"], s.get("sortOrder") == "DESCENDING"
+        val = lambda r: r[i] if i < len(r) else ""
+        key = lambda r: str(val(r)).lower() if isinstance(val(r), str) else val(r)
+        full = sorted((r for r in rows if val(r) not in ("", None)), key=key, reverse=desc)
+        rows = full + [r for r in rows if val(r) in ("", None)]
+    return rows
+
+
 def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_col, status_colors,
-                     hand_cols, hide, frozen_cols=0):
+                     hand_cols, hide, frozen_cols=0, sheet=None, pinned=0, memory=None):
     """cols: [(header, xlsx width)]; table: list of row value lists; *_col(s): 1-based column numbers;
     status_colors: [(text, background hex, font hex)] for the status column;
     hand_cols: [(column, "status" | "comment", writer name or None for you)];
-    frozen_cols: number of columns kept in view when scrolling right.
+    frozen_cols: number of columns kept in view when scrolling right;
+    sheet: the tab to write (default: the first tab, which is renamed "Letter Requests");
+    pinned: rows right under the headers that stay in place (frozen with them, kept out of sorting);
+    memory: a dict kept between runs. With pinned rows, the sort set in the sheet's filter is applied
+    here to the rows below them and taken off the filter (Google would move the pinned rows too), and
+    remembered in memory["sort"] so the next refresh sorts the same way.
 
     Layout: row 1 holds the title (over the frozen columns) and the note beside it, row 2 is blank,
     row 3 has the headers and the positions start on row 4. The columns filled from the tracker are
@@ -104,7 +127,13 @@ def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_
     any formatting typed by hand; their values are rewritten, so that what was typed moves with its
     position when the deadline order changes, and every row of the list gets the same grid, font and
     wrapping."""
-    book, ws = _open(cfg)
+    book, ws = _open(cfg, sheet)
+    meta = book.fetch_sheet_metadata({"includeGridData": False})
+    sheet_meta = next(sh for sh in meta["sheets"] if sh["properties"]["sheetId"] == ws.id)
+    if pinned and memory is not None:
+        specs = [s for s in (sheet_meta.get("basicFilter") or {}).get("sortSpecs", []) if "dimensionIndex" in s]
+        memory["sort"] = specs = specs or memory.get("sort", [])
+        table = table[:pinned] + _sorted(table[pinned:], specs)
     n_cols = len(cols)
     first_hand = min(c for c, *_ in hand_cols) - 1 if hand_cols else n_cols   # tracker columns: 0..first_hand-1
     head_r = HEADER_ROW - 1                                                     # 0-based
@@ -133,8 +162,6 @@ def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_
     # clear the tracker columns and row 1, and the rules this script added (status and writer colors);
     # anything else in the hand-filled columns stays; protected ranges are left alone (yours, and the
     # two this script keeps up to date below)
-    meta = book.fetch_sheet_metadata({"includeGridData": False})
-    sheet_meta = next(sh for sh in meta["sheets"] if sh["properties"]["sheetId"] == ws.id)
     ours = {status_col - 1, *(c - 1 for c in writer_cols)}
     reqs = [{"deleteConditionalFormatRule": {"sheetId": ws.id, "index": i}}
             for i, rule in reversed(list(enumerate(sheet_meta.get("conditionalFormats", []))))
@@ -142,7 +169,7 @@ def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_
     reqs.append({"unmergeCells": {"range": {"sheetId": ws.id, "startRowIndex": 0, "endRowIndex": 2}}})
     # freeze before merging row 1, since a merge may not cross the frozen columns
     reqs.append({"updateSheetProperties": {"properties": {"sheetId": ws.id, "gridProperties": {
-        "frozenRowCount": HEADER_ROW, "frozenColumnCount": frozen_cols, "hideGridlines": True}},
+        "frozenRowCount": HEADER_ROW + pinned, "frozenColumnCount": frozen_cols, "hideGridlines": True}},
         "fields": "gridProperties(frozenRowCount,frozenColumnCount,hideGridlines)"}})
     reqs.append({"updateCells": {"range": {"sheetId": ws.id, "startColumnIndex": 0, "endColumnIndex": first_hand},
                                  "fields": "*"}})
@@ -150,7 +177,8 @@ def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_
     # English month names for the writers, whatever locale the owner's account created the sheet in
     reqs.append({"updateSpreadsheetProperties": {"properties": {"locale": "en_US"}, "fields": "locale"}})
     book.batch_update({"requests": reqs})
-    ws.update_title("Letter Requests")
+    if not sheet:
+        ws.update_title("Letter Requests")
     ws.resize(rows=max(n_rows, old_last, 20), cols=max(n_cols, ws.col_count, 8))
     ws.batch_update([
         {"range": "A1", "values": [[title]]},
@@ -207,6 +235,8 @@ def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_
         if bf:      # a filter set by hand covers only the rows of that day: stretch it over the list
             bf = {k: v for k, v in bf.items() if not (k == "criteria" and "filterSpecs" in bf)}
             bf["sortSpecs"] = [{k: v for k, v in s.items() if not (k + "Style" in s)} for s in bf.get("sortSpecs", [])]
+            if pinned and memory is not None:
+                bf.pop("sortSpecs", None)     # sorted above instead, so the pinned rows stay on top
             reqs.append({"setBasicFilter": {"filter": {**bf, "range": rng(head_r, n_rows, 0, n_cols)}}})
         if old_last > n_rows:           # the list got shorter: no grid below it
             none = {"style": "NONE"}

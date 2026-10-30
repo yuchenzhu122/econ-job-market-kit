@@ -71,19 +71,19 @@ def read_xlsx_status(path, headers):
     """{row key: {header: value}} for the given headers, from the previous Excel export."""
     if not os.path.exists(path):
         return {}
-    sh = load_workbook(path)["Letter Requests"]
-    col = {sh.cell(row=4, column=c).value: c for c in range(1, sh.max_column + 1)}
-    if "Employer" not in col:
-        return {}
     out = {}
-    for r in range(5, sh.max_row + 1):
-        got = {h: str(sh.cell(row=r, column=col[h]).value).strip() for h in headers
-               if h in col and sh.cell(row=r, column=col[h]).value}
-        if got:
-            for k in row_keys(sh.cell(row=r, column=col["Link"]).value if "Link" in col else None,
-                              sh.cell(row=r, column=col["Employer"]).value,
-                              sh.cell(row=r, column=col["Position"]).value if "Position" in col else None):
-                out[k] = got
+    for sh in load_workbook(path).worksheets:       # the main page and, if any, the archive page
+        col = {sh.cell(row=4, column=c).value: c for c in range(1, sh.max_column + 1)}
+        if "Employer" not in col:
+            continue
+        for r in range(5, sh.max_row + 1):
+            got = {h: str(sh.cell(row=r, column=col[h]).value).strip() for h in headers
+                   if h in col and sh.cell(row=r, column=col[h]).value}
+            if got:
+                for k in row_keys(sh.cell(row=r, column=col["Link"]).value if "Link" in col else None,
+                                  sh.cell(row=r, column=col["Employer"]).value,
+                                  sh.cell(row=r, column=col["Position"]).value if "Position" in col else None):
+                    out[k] = got
     return out
 
 
@@ -103,9 +103,16 @@ def recently_edited(cfg, dst, minutes=10):
     return (ours is None or abs(mtime - ours) > 0.001) and time.time() - mtime < minutes * 60
 
 
-def remember_write(cfg, dst):
+def _state(cfg):
+    try:
+        return json.load(open(_state_path(cfg)))
+    except (OSError, ValueError):
+        return {}
+
+
+def remember_write(cfg, dst, **more):
     if os.path.exists(dst):
-        json.dump({"mtime": os.path.getmtime(dst)}, open(_state_path(cfg), "w"))
+        json.dump({**_state(cfg), "mtime": os.path.getmtime(dst), **more}, open(_state_path(cfg), "w"))
 
 
 def conflicted_copies(dst):
@@ -139,16 +146,18 @@ def export():
             for k, got in read_xlsx_status(copy, hand).items():
                 prev[k] = {**got, **prev.get(k, {})}
             print(f"NOTE: found {os.path.basename(copy)}; its entries were merged in. You can delete it.")
-    _write(cfg, [p for _, p in trackers(cfg)] or [src], dst, hand, prev, gsheet_ok)
+    _write(cfg, trackers(cfg) or [("academic", src)], dst, hand, prev, gsheet_ok)
     remember_write(cfg, dst)
 
 
 def _write(cfg, srcs, dst, hand, prev, gsheet_ok):
     rows = []
-    for src in srcs:
-        rows += _tracker_rows(cfg, src, hand, prev)
+    for kind, src in srcs:
+        rows += _tracker_rows(cfg, src, hand, prev, kind)
     blank = dt.date(2000, 1, 1) if undated_first(cfg) else dt.date(2099, 12, 31)
     rows.sort(key=lambda x: x["Deadline"] or blank)
+    pages = _pages(cfg, rows, hand, prev)
+    rows = [x for _, page in pages for x in page]
     # what was typed for a position that no longer needs letters (Letters? changed, or the row was
     # removed) leaves the list; say so, so it can be copied back if that was a mistake
     used = {k for x in rows for k in row_keys(x["Link"], x["Employer"], x["Position"])}
@@ -160,10 +169,10 @@ def _write(cfg, srcs, dst, hand, prev, gsheet_ok):
         keys = [j for j, g in prev.items() if g is got]
         if not any(j in used for j in keys):
             print(f"NOTE: no longer on the list, so this is dropped: {k[2:]} -> {got}")
-    _save(cfg, rows, dst, hand, gsheet_ok)
+    _save(cfg, pages, dst, hand, gsheet_ok)
 
 
-def _tracker_rows(cfg, src, hand, prev):
+def _tracker_rows(cfg, src, hand, prev, kind="academic"):
     """Rows needing letters from one tracker, with what writers typed on the shared list (prev)."""
     ws = load_workbook(src, data_only=False)["Tracker"]
     hdr = {ws.cell(row=4, column=c).value: c for c in range(1, ws.max_column + 1) if ws.cell(row=4, column=c).value}
@@ -215,12 +224,81 @@ def _tracker_rows(cfg, src, hand, prev):
                      "Type": next((get(c) for c in ("Type", "Category") if c in hdr), None),
                      "Field": field,
                      "Letters To": letters_to, "Link": get("Link"), "Status": status,
+                     "Kind": kind, "Letter": (cfg.get("letter_share_letters") or {}).get(kind, ""),
                      **{h: got.get(h, "") for h in hand}})
     return rows
 
 
-def _save(cfg, rows, dst, hand, gsheet_ok):
+def _pages(cfg, rows, hand, prev):
+    """[(sheet title, rows)]: the main page, and with config["letter_share_archive"] a second page for
+    positions whose Letters To starts with one of its prefixes (letters the writers upload once, e.g.
+    to a dossier service, and the user sends on); its summary rows go at the top of the main page."""
+    arch = cfg.get("letter_share_archive") or {}
+    if not arch.get("sheet"):
+        return [("Letter Requests", rows)]
+    pre = tuple(p.lower() for p in arch.get("prefixes", [])) or ("\0",)
+    moved = [x for x in rows if x["Letters To"].lower().startswith(pre)]
+    stay = [x for x in rows if not x["Letters To"].lower().startswith(pre)]
+    names, today = cfg.get("letter_share_letters") or {}, dt.date.today()
+    top = []
+    for s in arch.get("summary", []):
+        label = names.get(s["letter"], s["letter"])
+        pos = s.get("position") or f"One {label.lower()} letter for every {label.lower()} position on the {arch['sheet']} page"
+        got = dict(next((prev[k] for k in row_keys(None, s["name"], pos) if k in prev), {}))
+        got.update({w: "Received" for w in s.get("received", []) if w in cfg["letter_writers"]})
+        due = [x["Deadline"] for x in moved if x["Kind"] == s["letter"] and x["Deadline"] and x["Deadline"] >= today]
+        top.append({"Deadline": min(due, default=None), "Letters Due": None, "Submitted": None, "Employer": s["name"],
+                    "Position": pos, "Type": None, "Field": None, "Link": None, "Status": "", "Pinned": True,
+                    "Letters To": s.get("letters_to") or "Upload once; I send it to each position",
+                    "Kind": s["letter"], "Letter": label, **{h: got.get(h, "") for h in hand}})
+    return [("Letter Requests", top + stay), (arch["sheet"], moved)]
 
+
+def _note(cfg, title):
+    if title == "Letter Requests":
+        return (f"Positions that need a letter, soonest deadline first. Once I submit (Status = Submitted, "
+                f"'I Applied On' filled), the application system sends each of you the upload request. "
+                f"Letters Due is when your letter should be in. "
+                f"Please mark your own column Sent / Waiting; it changes to Received when the system confirms your letter. "
+                f"Comments are welcome in your Comments column; everything else is locked. Last updated "
+                f"{dt.date.today().strftime('%B %-d, %Y')}. Thank you for your support!")
+    return ((cfg.get("letter_share_archive") or {}).get("note") or
+            "Positions whose letters you do not send one by one: you upload a letter once and I send it on. "
+            "Please mark the summary rows at the top of the first page instead.") + \
+        f" Last updated {dt.date.today().strftime('%B %-d, %Y')}."
+
+
+def _save(cfg, pages, dst, hand, gsheet_ok):
+    wb = Workbook()
+    pushes = []
+    for i, (title, rows) in enumerate(pages):
+        sh = wb.active if i == 0 else wb.create_sheet()
+        pushes.append(_fill(cfg, sh, title, rows, hand))
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    wb.save(dst)
+    for (title, rows), _ in zip(pages, pushes):
+        print(f"{len(rows)} position(s) -> {dst} [{title}]")
+
+    if gsheet_ok:
+        # a Google failure (offline, bad key) must not stop the mail check / tracker update that called us
+        try:
+            from gsheet import push_letter_list
+            memory = _state(cfg).get("sheets", {})
+            for (title, rows), (sh, cols, table, LINK, DATES, STATUS, HAND) in zip(pages, pushes):
+                url = push_letter_list(cfg, sh["A1"].value, sh["A2"].value, cols, table, link_col=LINK, date_cols=DATES,
+                                       status_col=STATUS, status_colors=STATUS_COLORS, hand_cols=HAND,
+                                       frozen_cols=FROZEN_COLS, hide=cfg.get("letter_share_hide", []),
+                                       sheet=None if title == "Letter Requests" else title,
+                                       pinned=sum(1 for x in rows if x.get("Pinned")),
+                                       memory=memory.setdefault(title, {}))
+                print(f"{len(rows)} position(s) -> Google Sheet {url} [{title}]")
+            remember_write(cfg, dst, sheets=memory)
+        except Exception as e:
+            print(f"WARNING: Google Sheet not updated ({type(e).__name__}: {e}); the Excel file was saved.")
+
+
+def _fill(cfg, sh, title, rows, hand):
+    """Write one page of the list into worksheet sh; returns what the Google Sheet push needs."""
     FONT = "Arial"
     accent = cfg.get("accent_color", "0021A5")
     fb = Font(name=FONT, size=10)
@@ -230,17 +308,12 @@ def _save(cfg, rows, dst, hand, gsheet_ok):
     wrap = Alignment(wrap_text=True, vertical="top")
     ctr = Alignment(horizontal="center", vertical="top", wrap_text=True)
 
-    wb = Workbook()
-    sh = wb.active
-    sh.title = "Letter Requests"
+    sh.title = title
     sh["A1"] = f"Recommendation Letter Requests · {cfg['name']} · {cfg.get('season', '').replace('-', '–')}"
+    if title != "Letter Requests":
+        sh["A1"] = f"{title} · {cfg['name']}"
     sh["A1"].font = Font(name=FONT, size=15, bold=True, color=accent)
-    sh["A2"] = (f"Positions that need a letter, soonest deadline first. Once I submit (Status = Submitted, "
-                f"'I Applied On' filled), the application system sends each of you the upload request. "
-                f"Letters Due is when your letter should be in. "
-                f"Please mark your own column Sent / Waiting; it changes to Received when the system confirms your letter. "
-                f"Comments are welcome in your Comments column; everything else is locked. Last updated "
-                f"{dt.date.today().strftime('%B %-d, %Y')}. Thank you for your support!")
+    sh["A2"] = _note(cfg, title)
     sh["A2"].font = Font(name=FONT, size=10, italic=True, color="555555")
     # text cannot overflow past the frozen columns, so the title and note wrap inside them
     for r in (1, 2):
@@ -250,6 +323,9 @@ def _save(cfg, rows, dst, hand, gsheet_ok):
     # recalculate them, so a "Days Left" formula would show up blank
     cols = [("#", 5), ("Employer", 30), ("Position", 32), ("Type", 16), ("Field", 20),
             ("Link", 30), ("Letters To", 26), ("Deadline", 13), ("Status", 13), ("I Applied On", 13), ("Letters Due", 13)]
+    letters = bool(cfg.get("letter_share_letters"))     # which of the writer's letters (e.g. academic / consulting)
+    if letters:
+        cols.append(("Letter", 16))
     LINK, STATUS, DATES = 6, 9, (8, 10, 11)
     frozen_width = sum(w for _, w in cols[:FROZEN_COLS])
     sh.row_dimensions[1].height = 20 * _lines(sh["A1"].value, 1.6, frozen_width)
@@ -261,8 +337,10 @@ def _save(cfg, rows, dst, hand, gsheet_ok):
         c = sh.cell(row=4, column=i, value=h)
         c.font = fh; c.fill = PatternFill("solid", fgColor=accent); c.alignment = ctr; c.border = bd
         sh.column_dimensions[L(i)].width = w
-    table = [[k, x["Employer"], x["Position"], x["Type"], x["Field"], x["Link"], x["Letters To"], x["Deadline"], x["Status"], x["Submitted"], x["Letters Due"]]
-             + [x[h] for h in hand] for k, x in enumerate(rows, start=1)]
+    num = iter(range(1, len(rows) + 1))       # pinned summary rows carry no number
+    table = [["" if x.get("Pinned") else next(num), x["Employer"], x["Position"], x["Type"], x["Field"], x["Link"],
+              x["Letters To"], x["Deadline"], x["Status"], x["Submitted"], x["Letters Due"]]
+             + ([x.get("Letter", "")] if letters else []) + [x[h] for h in hand] for x in rows]
     for k, (x, vals) in enumerate(zip(rows, table), start=1):
         r = 4 + k
         for i, v in enumerate(vals, start=1):
@@ -283,7 +361,7 @@ def _save(cfg, rows, dst, hand, gsheet_ok):
         for text, bg, fg in choices:
             sh.conditional_formatting.add(f"{a}5:{b}{last}", FormulaRule(
                 formula=[f'{a}5="{text}"'], fill=PatternFill("solid", fgColor=bg), font=Font(name=FONT, color=fg)))
-    sh.freeze_panes = sh.cell(row=5, column=FROZEN_COLS + 1)
+    sh.freeze_panes = sh.cell(row=5 + sum(1 for x in rows if x.get("Pinned")), column=FROZEN_COLS + 1)
     sh.sheet_view.showGridLines = False
     # locked except the hand-filled columns (writer status and comments), which anyone with the link can edit
     for c, kind, _ in HAND:
@@ -302,21 +380,7 @@ def _save(cfg, rows, dst, hand, gsheet_ok):
     for i, (h, _) in enumerate(cols, start=1):
         if h in cfg.get("letter_share_hide", []):
             sh.column_dimensions[L(i)].hidden = True
-    os.makedirs(os.path.dirname(dst), exist_ok=True)
-    wb.save(dst)
-    print(f"{len(rows)} position(s) -> {dst}")
-
-    if gsheet_ok:
-        # a Google failure (offline, bad key) must not stop the mail check / tracker update that called us
-        try:
-            from gsheet import push_letter_list
-            url = push_letter_list(cfg, sh["A1"].value, sh["A2"].value, cols, table, link_col=LINK, date_cols=DATES,
-                                   status_col=STATUS, status_colors=STATUS_COLORS, hand_cols=HAND,
-                                   frozen_cols=FROZEN_COLS,
-                                   hide=cfg.get("letter_share_hide", []))
-            print(f"{len(rows)} position(s) -> Google Sheet {url}")
-        except Exception as e:
-            print(f"WARNING: Google Sheet not updated ({type(e).__name__}: {e}); the Excel file was saved.")
+    return sh, cols, table, LINK, DATES, STATUS, HAND
 
 
 if __name__ == "__main__":

@@ -303,6 +303,12 @@ column per writer (Sent / Waiting) and Comments columns for you and each writer.
   already sits; `email_comment: true` copies Letters To into your Comments on rows where it starts
   with "Email to" (unless your comment already gives those addresses), so writers see they must
   email the letter themselves.
+- Optional `letter_share_letters` (e.g. `{"academic": "Academic", "industry": "Econ consulting"}`) adds a
+  Letter column naming which of the writer's letters a position uses. Optional `letter_share_archive`
+  (`sheet`, `prefixes`, `summary`, `note`) moves positions whose Letters To starts with one of the
+  prefixes (e.g. a dossier service, or "Email to") to a second tab of the Google Sheet, and pins one
+  summary row per letter at the top of the first tab, where writers mark that letter once. Your sort
+  in the sheet is applied below the pinned rows.
 - **To change a date on it** (Deadline, Letters Due, I Applied On), edit Deadline, Letters Due or
   Submitted in your own tracker, then click ▶ Update Tracker; what you type in the tracker always
   wins, and Claude only fills empty cells. Changes made directly in those columns of the list are
