@@ -100,9 +100,10 @@ def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_
 
     Layout: row 1 holds the title (over the frozen columns) and the note beside it, row 2 is blank,
     row 3 has the headers and the positions start on row 4. The columns filled from the tracker are
-    rewritten in full. The hand-filled columns (writers' status and comments) keep their formats and
-    widths; only their values are written, so that what was typed moves with its position when the
-    deadline order changes."""
+    rewritten in full. The hand-filled columns (writers' status and comments) keep their widths and
+    any formatting typed by hand; their values are rewritten, so that what was typed moves with its
+    position when the deadline order changes, and every row of the list gets the same grid, font and
+    wrapping."""
     book, ws = _open(cfg)
     n_cols = len(cols)
     first_hand = min(c for c, *_ in hand_cols) - 1 if hand_cols else n_cols   # tracker columns: 0..first_hand-1
@@ -190,6 +191,22 @@ def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_
         {"updateBorders": {"range": rng(head_r, n_rows, 0, first_hand), "top": border, "bottom": border, "left": border,
                            "right": border, "innerHorizontal": border, "innerVertical": border}},
     ]
+    if hand_cols:
+        # the hand-filled columns get the same grid, font and wrapping on every row of the list (rows
+        # added since the last refresh had none); only these fields, so formatting typed by hand stays
+        reqs += [
+            fmt(rng(head_r + 1, n_rows, first_hand, n_cols), {"verticalAlignment": "TOP", "wrapStrategy": "WRAP",
+                                                              "textFormat": font},
+                "userEnteredFormat(verticalAlignment,wrapStrategy,textFormat.fontFamily,textFormat.fontSize)"),
+            {"updateBorders": {"range": rng(head_r, n_rows, first_hand, n_cols), "top": border, "bottom": border,
+                               "left": border, "right": border, "innerHorizontal": border, "innerVertical": border}},
+        ]
+        reqs += [fmt(rng(head_r + 1, n_rows, c - 1, c), {"horizontalAlignment": "CENTER"},
+                     "userEnteredFormat.horizontalAlignment") for c in writer_cols]
+        if old_last > n_rows:           # the list got shorter: no grid below it
+            none = {"style": "NONE"}
+            reqs.append({"updateBorders": {"range": rng(n_rows, old_last, first_hand, n_cols), "bottom": none,
+                                           "left": none, "right": none, "innerHorizontal": none, "innerVertical": none}})
     # centered columns: #, dates, status (as in the xlsx)
     for c in sorted({1, *date_cols, status_col}):
         reqs.append(fmt(rng(head_r + 1, n_rows, c - 1, c), {"horizontalAlignment": "CENTER"},
