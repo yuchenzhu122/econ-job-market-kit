@@ -103,8 +103,9 @@ def main():
         if not n:
             raise SystemExit("closing paragraph does not start with 'I have enclosed ...'; edit it by hand")
     ind = a.variant == "industry"
-    recipient = (("Hiring Team\\\\\n" + fill["employer"]) if ind
-                 else "Search Committee\\\\\n" + fill["dept"] + "\\\\\n" + fill["employer"])
+    name = re.sub(r"^the\s+", "", fill["employer"])     # "at the University of X" in the text, not in the address
+    recipient = (("Hiring Team\\\\\n" + name) if ind
+                 else "Search Committee\\\\\n" + fill["dept"] + "\\\\\n" + name)
     if a.address:
         recipient += "\\\\\n" + tex_escape(a.address)
 
