@@ -21,7 +21,8 @@ without a Google Sheet they are kept from the previous Excel file. (The tracker'
 columns are separate: the mail check marks Received there.)
 Optional config["letter_share_auto"]: "received_via" ({system: [writers]}) shows those writers as
 Received on rows whose Letters To or Apply Via names the system (their letter already sits there);
-"email_comment" (true) adds a note to your Comments on rows whose Letters To starts with "Email to".
+"email_comment" (true) copies Letters To into your Comments on rows where it starts with "Email to"
+(skipped when your comment already gives those addresses).
 
 If config["letter_share_gsheet"] is set, the list is written into that Google Sheet (see
 scripts/gsheet.py for the one-time setup); the Excel file is still saved as a backup.
@@ -30,6 +31,7 @@ import datetime as dt
 import glob
 import json
 import os
+import re
 import sys
 import time
 
@@ -203,10 +205,12 @@ def _tracker_rows(cfg, src, hand, prev):
             if system.lower() in via:         # these writers keep their letter in that system
                 got.update({w: "Received" for w in writers if w in cfg["letter_writers"]})
         if auto.get("email_comment") and letters_to.lower().startswith("email to"):
-            note = "Letters go by email, not through a system: send yours to " + letters_to[8:].lstrip(": ")
             mine = next(h for h, _, kind, who in hand_columns(cfg) if kind == "comment" and who is None)
-            if note not in (got.get(mine) or ""):
-                got[mine] = f"{got[mine]}\n{note}" if got.get(mine) else note
+            have = (got.get(mine) or "").lower()
+            emails = re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", letters_to)
+            # copy Letters To, unless the comment already gives every address (typed by hand earlier)
+            if not (emails and all(e.lower() in have for e in emails)) and letters_to.lower() not in have:
+                got[mine] = f"{got[mine]}\n{letters_to}" if got.get(mine) else letters_to
         rows.append({"Deadline": d, "Letters Due": due, "Submitted": sub, "Employer": emp, "Position": get("Position"),
                      "Type": next((get(c) for c in ("Type", "Category") if c in hdr), None),
                      "Field": field,
