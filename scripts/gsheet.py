@@ -203,6 +203,11 @@ def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_
         ]
         reqs += [fmt(rng(head_r + 1, n_rows, c - 1, c), {"horizontalAlignment": "CENTER"},
                      "userEnteredFormat.horizontalAlignment") for c in writer_cols]
+        bf = sheet_meta.get("basicFilter")
+        if bf:      # a filter set by hand covers only the rows of that day: stretch it over the list
+            bf = {k: v for k, v in bf.items() if not (k == "criteria" and "filterSpecs" in bf)}
+            bf["sortSpecs"] = [{k: v for k, v in s.items() if not (k + "Style" in s)} for s in bf.get("sortSpecs", [])]
+            reqs.append({"setBasicFilter": {"filter": {**bf, "range": rng(head_r, n_rows, 0, n_cols)}}})
         if old_last > n_rows:           # the list got shorter: no grid below it
             none = {"style": "NONE"}
             reqs.append({"updateBorders": {"range": rng(n_rows, old_last, first_hand, n_cols), "bottom": none,
