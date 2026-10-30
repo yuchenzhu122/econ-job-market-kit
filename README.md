@@ -298,6 +298,10 @@ column per writer (Sent / Waiting) and Comments columns for you and each writer.
   kept on every refresh, a refresh is skipped if someone saved the file in the last 10 minutes,
   and Dropbox conflicted copies are merged in. A writer's column turns Received when the mail check
   finds the system's confirmation. Rewritten on every update, so the link never changes.
+- Optional `letter_share_auto` in config.json: `received_via` (e.g. `{"Interfolio": ["Writer Two"]}`)
+  shows those writers as Received on rows whose letters go through that system, where their letter
+  already sits; `email_comment: true` adds a note to your Comments on rows whose Letters To starts
+  with "Email to", so writers see they must email the letter themselves.
 - **To change a date on it** (Deadline, Letters Due, I Applied On), edit Deadline, Letters Due or
   Submitted in your own tracker, then click ▶ Update Tracker; what you type in the tracker always
   wins, and Claude only fills empty cells. Changes made directly in those columns of the list are

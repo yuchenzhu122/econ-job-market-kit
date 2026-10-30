@@ -118,6 +118,7 @@
     }
   },
   "letter_share_hide": [],
+  "letter_share_auto": {"received_via": {}, "email_comment": false},
   "mail": {
     "_comment": "Optional. Delete this block to skip the mail check and fill in Submitted dates by hand.",
     "account": "<Mail.app account name, e.g. Exchange>",

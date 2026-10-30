@@ -19,6 +19,9 @@ shared Google Sheet. Each refresh reads
 these cells back first and keeps them, matching positions by link (or employer and position);
 without a Google Sheet they are kept from the previous Excel file. (The tracker's own writer
 columns are separate: the mail check marks Received there.)
+Optional config["letter_share_auto"]: "received_via" ({system: [writers]}) shows those writers as
+Received on rows whose Letters To or Apply Via names the system (their letter already sits there);
+"email_comment" (true) adds a note to your Comments on rows whose Letters To starts with "Email to".
 
 If config["letter_share_gsheet"] is set, the list is written into that Google Sheet (see
 scripts/gsheet.py for the one-time setup); the Excel file is still saved as a backup.
@@ -194,6 +197,16 @@ def _tracker_rows(cfg, src, hand, prev):
         for w in cfg["letter_writers"]:       # the mail check confirmed this letter: show it to everyone
             if w in hdr and str(get(w) or "").strip() in ("Received", "Uploaded"):
                 got[w] = "Received"
+        auto = cfg.get("letter_share_auto") or {}
+        via = f"{letters_to} {get('Apply Via') if 'Apply Via' in hdr else ''}".lower()
+        for system, writers in (auto.get("received_via") or {}).items():
+            if system.lower() in via:         # these writers keep their letter in that system
+                got.update({w: "Received" for w in writers if w in cfg["letter_writers"]})
+        if auto.get("email_comment") and letters_to.lower().startswith("email to"):
+            note = "Letters go by email, not through a system: send yours to " + letters_to[8:].lstrip(": ")
+            mine = next(h for h, _, kind, who in hand_columns(cfg) if kind == "comment" and who is None)
+            if note not in (got.get(mine) or ""):
+                got[mine] = f"{got[mine]}\n{note}" if got.get(mine) else note
         rows.append({"Deadline": d, "Letters Due": due, "Submitted": sub, "Employer": emp, "Position": get("Position"),
                      "Type": next((get(c) for c in ("Type", "Category") if c in hdr), None),
                      "Field": field,
