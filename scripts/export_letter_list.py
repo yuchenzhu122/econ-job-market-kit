@@ -243,7 +243,7 @@ def _pages(cfg, rows, hand, prev):
     top = []
     for s in arch.get("summary", []):
         label = names.get(s["letter"], s["letter"])
-        pos = s.get("position") or f"One {label.lower()} letter for every {label.lower()} position on the {arch['sheet']} page"
+        pos = s.get("position") or f"One {label.lower()} letter for every {label.lower()} position on the second page"   # not the tab name: it is the row's key
         got = dict(next((prev[k] for k in row_keys(None, s["name"], pos) if k in prev), {}))
         got.update({w: "Received" for w in s.get("received", []) if w in cfg["letter_writers"]})
         due = [x["Deadline"] for x in moved if x["Kind"] == s["letter"] and x["Deadline"] and x["Deadline"] >= today]
