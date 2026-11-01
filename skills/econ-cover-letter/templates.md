@@ -1,4 +1,4 @@
-# Two cover letter templates
+# Cover letter templates
 
 Distilled from economics job market guides and university career centers (sources at the end).
 The letter is built from the candidate's own paragraphs in `config.json`; these templates decide
@@ -56,7 +56,42 @@ graduate teaching.
 longer part of the default order; put one evaluation sentence in `intro_teaching` if you want it
 in the letter.
 
-## Rules for the fit paragraph (both templates)
+## C. Research-first (`research_first`: the ad asks for no research statement)
+
+When the application has a paper but no research statement, the letter is the only place that
+states the research identity, so it opens the way the research statement does, at any kind of
+school. One page; each paragraph opens by linking to the one before.
+
+| # | Paragraph | Content |
+|---|-----------|---------|
+| 1 | `intro_research` | Position, degree and date, then the research statement's opening: who you are as a researcher and the two or three questions your work asks. Reword the questions toward the ad's fields with `--para intro_research=...` only where true. |
+| 2 | `jmp_q` (or `jmp`) | The JMP, introduced once, tied to the questions above ("takes up the first two questions"). |
+| 3 | `other_research_q` (or `other_research`) | The other projects, tied to the remaining question. |
+| 4 | `teaching_bridge` | "The same questions in the classroom": teaching record, the teaching approach, mapped onto the school's own course sequence where possible. |
+| 5 | match / fit | Only what the paragraphs above leave out: named courses, programs, centers, load. |
+| 6 | diversity / mission | When the ad asks for them (below). |
+| 7 | interest | Why this position. |
+| 8 | `closing` | Enclosures in the ad's words, letter writers, meeting line. |
+
+## Paragraphs an ad can call for (any template)
+
+- **Interest** (`--interest`): one or two sentences, "I am drawn to <school> because ...", naming
+  what the school says about itself (teaching and research together, a program, its students). A
+  teaching-focused school should never read the letter as a back-up plan.
+- **Diversity** (`--diversity`): its own paragraph when the ad asks the letter to address students
+  of different identities or backgrounds. Build it from the candidate's own record: background
+  (e.g. teaching as an international student), concrete course practices, research that bears on
+  the question, outreach, plans tied to the school's programs. Answer the list of identities in the
+  ad with one umbrella sentence about how every student is heard and judged by the same standard;
+  never claim experience the materials do not show, and never present the record as a weakness.
+- **Mission** (`--mission`): link one idea of the school's stated mission to how the candidate
+  teaches (e.g. care for the whole student and teaching each student where they are). Claim no
+  personal faith or affiliation the materials do not state.
+- **Resources the department offers**: not a list of benefits. Choose the two or three that match
+  real evidence and say what the candidate would do with them (a core course taught in two
+  sections, a summer research-assistant program, a master's program); leave out the rest.
+
+## Rules for the fit paragraph (all templates)
 
 - Facts about the school come only from the ad and the school's own pages; facts about the
   candidate come only from `config.json`, the CV, and the statements. Never invent courses taught,

@@ -26,7 +26,8 @@ mission response, research plans) go in the same letter folder. The shared
 paragraphs (intro, JMP, other research, teaching, closing) live in My Materials
 `00-knowledge-base/10-cover-letter-kb.md` when `materials_dir` is set (make_letter.py reads them
 there first), otherwise in `config.json`
-(`cover_letter`); only the fit paragraph is new for each letter.
+(`cover_letter`); the paragraphs the ad calls for (match, fit, interest, diversity, mission, or a
+shared paragraph reworded for the ad) are new for each letter.
 
 ## Steps
 
@@ -55,12 +56,29 @@ there first), otherwise in `config.json`
    title or "particularly", repeated, or listed as essential first). Only rows with real
    evidence may go into the letter; "no evidence" rows are reported to the user, never
    papered over.
+2b. **Let the ad decide the letter's shape.** Every paragraph choice must trace back to a line of
+   the ad or the department's pages:
+
+   | The ad or the school's pages | The letter |
+   |---|---|
+   | No research statement asked for (only a paper or JMP) | `--variant research_first`: open with the research statement's opening, then research, then teaching |
+   | Fields or keywords (gender, growth, fiscal policy, ...) | Word the opening's questions and the research paragraph toward them, only where true (`--para intro_research=...`) |
+   | A field the research does not cover, but the teaching does | Make the case from teaching evidence (syllabus topics, assignments, TA'd courses), and say plainly that the research is elsewhere |
+   | Named courses, programs, centers | Name them (their course numbers and titles); map the teaching approach onto their sequence |
+   | The letter must "describe interest" (or any teaching-focused school) | `--interest`: "I am drawn to ... because ...", in the school's own values; never sound like a back-up |
+   | The letter must address diverse students / identities and backgrounds | `--diversity`, its own paragraph: concrete practices and background from the materials; the listed identities in one umbrella sentence; never invent experience |
+   | A mission (religious, civic, ...) | `--mission` (or within `--diversity`): connect its idea to the candidate's teaching; claim no personal faith |
+   | Inclusive pedagogy, belonging | Concrete practices, in the ad's words, pointing to the teaching statement's evidence |
+   | Resources and benefits for faculty | Do not list them; pick two or three that match real evidence and say what the candidate would do with them; leave out what only benefits the candidate and any plan not in the materials |
+   | Required materials | `--enclosures` in the ad's words; never claim something that is not uploaded |
+   | Visa wording | Keep the user's work-authorization sentence; flag any restriction to the user |
 3. **Pick the template** and read `templates.md` (next to this file): `research` for
    research-oriented jobs; for teaching-focused jobs choose by class size, not by the kind of
    institution: `lac` (small classes: liberal arts colleges, or any school whose ad or pages
    stress small classes or a low student-to-faculty ratio) or `teaching` (large sections, large
    introductory courses). When the ad and the school's pages say nothing about class size, ask
-   the user. The templates differ in order, length and what the fit paragraph must do.
+   the user. Whatever the kind of school, use `research_first` when the ad asks for no research
+   statement (step 2b). The templates differ in order, length and what the fit paragraph must do.
 4. **Write the fit paragraph from the map**, covering the top-ranked rows with evidence,
    in the ad's own key words where they are true, each claim tied to a concrete fact
    (a course, a number, a method, a dataset). Follow `templates.md`:
@@ -90,21 +108,32 @@ there first), otherwise in `config.json`
    ```bash
    cd <repo>/scripts
    python3 make_letter.py --employer "<Employer>" --folder "<Employer as in the tracker>" \
-     --dept "<Department of ...>" --position "<exact title>" --variant <research|teaching|lac> \
-     [--match "<teaching: how you meet the ad>"] --fit "<paragraph>" \
-     --enclosures "<what is actually attached, e.g. CV, job market paper, and teaching evaluations>"
+     --dept "<Department of ...>" --position "<exact title>" \
+     --variant <research|teaching|lac|research_first> \
+     [--match "<how you meet the ad>"] [--fit "<why this school>"] \
+     [--interest "..."] [--diversity "..."] [--mission "..."] [--para key=text ...] [--order a,b,c] \
+     --enclosures "<what is actually attached, e.g. CV, job market paper, and teaching evaluations>" \
+     --save-spec
    ```
    Options: `--short jmp,other_research,teaching` uses the `<key>_short` versions of shared
    paragraphs (when the knowledge base has them) to make room for a longer fit paragraph;
-   `--fit-first` puts the fit paragraph right after the opening.
+   `--fit-first` puts the fit paragraph right after the opening; `--para key=text` replaces a
+   shared paragraph for this letter only; `--order` sets the paragraph order; `--date` keeps a
+   fixed date. `--save-spec` writes `CL_<Employer>.json` next to the letter: later rebuilds
+   (`--spec`, or `scripts/rebuild_letters.py` for every letter not yet submitted) keep this
+   letter's tailoring and pick up changes to the shared paragraphs.
    Pass `--enclosures` whenever the posting's material list differs from the default
    closing (CV, job market paper, research statement, teaching statement); the letter must
    never claim an enclosure that is not being submitted.
-   Check the yellow placeholder is gone and the length: `research` exactly one page,
-   `teaching` at most two. If it runs long, shorten the fit paragraph; never cut shared
-   paragraphs without asking.
+   Check the yellow placeholder is gone and the length: one page. The script tightens the
+   spacing by itself; if it still says the letter runs over, cut secondary details first (date
+   ranges, extra examples, practices the statements already describe), then fix lines holding one
+   or two words; never cut what the ad asks the letter to address, and never cut shared paragraphs
+   without asking.
 6. **Update the tracker** (if the file is open in Excel and saving fails, ask the user to
-   close it): Cover Letter = `Drafted`; remove "cover letter" from Still Need; append
+   close it). Before changing an existing letter, check the row's Status: a Submitted (or
+   later) letter is never rebuilt or edited; copy the old .tex and .pdf aside first otherwise.
+   Cover Letter = `Drafted`; remove "cover letter" from Still Need; append
    `CL: <file name>` to Notes. Save with openpyxl normally (never `data_only=True`).
 7. **Refresh the shared letter list**: `python3 <repo>/scripts/export_letter_list.py` (also updates the
    Google Sheet when `letter_share_gsheet` is set).
@@ -116,6 +145,8 @@ there first), otherwise in `config.json`
 ## Rules
 
 - Facts only from config.json and the user's materials; never change numbers.
+- Every paragraph choice traces back to a line of the ad (step 2b); a letter built from the
+  shared paragraphs alone, without reading the ad, is not finished.
 - If the posting asks for something the letter cannot cover truthfully, say so.
 - Edit the shared paragraphs (10-cover-letter-kb.md or config.json) only when the user asks.
 - Industry cover letters are made by the econ-industry-apply skill (`make_letter.py --variant industry`).

@@ -40,7 +40,8 @@ shared list for your writers.
 | | |
 |---|---|
 | `scripts/scan_postings.py` | Pulls postings from JOE, EconJobMarket, IMF, World Bank, Chronicle Jobs and Inside Higher Ed Careers; filters by rank, field, deadline and section. Consulting and tech jobs on JOE are passed to the industry side. |
-| `scripts/make_letter.py` | Builds a cover letter PDF in the `research` (one page) or `teaching` (up to two pages) template from your paragraphs in the knowledge base; only the fit paragraph is new per school. |
+| `scripts/make_letter.py` | Builds a one-page cover letter PDF (`research`, `teaching`, `lac`, or `research_first` when the ad asks for no research statement) from your paragraphs in the knowledge base plus the paragraphs the ad calls for (match, fit, interest, diversity, mission, or a shared paragraph reworded for the ad). Tightens the spacing to stay on one page; `--save-spec` keeps each letter's tailoring in `CL_<Employer>.json`. |
+| `scripts/rebuild_letters.py` | Rebuilds every letter from its saved spec after you change a shared paragraph, skipping letters already submitted; old versions go to `_old/`. |
 | `scripts/md2pdf.py` | Converts a Markdown research or teaching statement into a PDF with the same letterhead. |
 | `skills/econ-job-scan` | Runs the scan, rates postings against your profile, writes the academic Leads sheet. |
 | `skills/econ-tracker-fill` | Reads the links in your tracker and fills employer, position, deadline, letters due, where to apply, extra materials. |
