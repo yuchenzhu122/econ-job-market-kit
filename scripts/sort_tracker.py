@@ -7,7 +7,8 @@ Rows with no deadline go after dated ones (by fit and status), or before them wh
 "undated_first" is true; empty rows stay at the bottom; the
 industry tracker's EXAMPLE row stays first. Adds a Fit column (High / Medium / Low) when missing,
 filled from the "From scan (X fit)" note that leads.py promote writes. --prune-skip (industry tracker): first delete rows whose Verdict is "skip" and mark their Leads
-row Decision = Pass, so they are not promoted again. Formulas (Days Left,
+row Decision = Pass, so they are not promoted again. Rows with Status = Withdrawn stay, and
+their Leads row's Decision is set to Pass (also on every ▶ Update Tracker). Formulas (Days Left,
 _sort, _order) are rewritten from the row-5 template after the move. Also widens the header
 filter to every column so you can re-sort in Excel.
 """
@@ -72,6 +73,34 @@ def prune_skip(wb):
             if any(e == ge and (l == gl or p == gp) for ge, gp, gl in gone):
                 li.cell(row=r, column=LH["Decision"], value="Pass")
     return [(e, p) for e, p, _ in gone]
+
+
+def pass_withdrawn(wb):
+    """Set Decision = Pass on the Leads row of every Tracker row with Status = Withdrawn
+    (the Tracker row stays). Returns the (employer, position) pairs changed."""
+    if "Leads" not in wb.sheetnames:
+        return []
+    ws = wb["Tracker"]
+    H = tracker_headers(ws)
+    out = [(ws.cell(row=r, column=H["Employer"]).value, ws.cell(row=r, column=H["Position"]).value,
+            ws.cell(row=r, column=H["Link"]).value)
+           for r in range(5, ws.max_row + 1)
+           if str(ws.cell(row=r, column=H["Status"]).value or "").strip() == "Withdrawn"
+           and ws.cell(row=r, column=H["Employer"]).value]
+    if not out:
+        return []
+    li = wb["Leads"]
+    LH = {li.cell(row=4, column=c).value: c for c in range(1, li.max_column + 1)}
+    if not all(h in LH for h in ("Employer", "Position", "Link", "Decision")):
+        return []
+    changed = []
+    for r in range(5, li.max_row + 1):
+        e, p, l = (li.cell(row=r, column=LH[h]).value for h in ("Employer", "Position", "Link"))
+        d = li.cell(row=r, column=LH["Decision"])
+        if d.value != "Pass" and any(e == we and ((l and l == wl) or p == wp) for we, wp, wl in out):
+            d.value = "Pass"
+            changed.append((e, p))
+    return changed
 
 
 def sort_sheet(wb, dry_run=False, cfg=None):
@@ -163,6 +192,9 @@ def main():
     if a.prune_skip and not a.dry_run:
         for e, p in prune_skip(wb):
             print(f"removed (skip): {e} | {p}")
+    if not a.dry_run:
+        for e, p in pass_withdrawn(wb):
+            print(f"Leads -> Pass (withdrawn): {e} | {p}")
     n = sort_sheet(wb, a.dry_run, cfg)
     if a.dry_run:
         return

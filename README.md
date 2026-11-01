@@ -166,7 +166,9 @@ How a run works:
    personal version of the skill), reads the full ad for High and Medium, and writes them to
    **Leads** with a one-line Why and Flags. Consulting, tech and finance firms on JOE go to the
    industry Leads instead.
-3. You set Decision = Add / Maybe / Pass and click **▶ Update Tracker**.
+3. You set Decision = Add / Maybe / Pass and click **▶ Update Tracker**. When you later set a
+   Tracker row's Status to Withdrawn, the next ▶ Update Tracker sets its Leads row to Pass
+   (the Tracker row stays) and drops it from the letter list.
 
 Preferences that shape the ratings:
 
@@ -408,7 +410,7 @@ and Leads sheets runs it.
 
 **2. 追踪表**
 
-- 在 Leads 页把想投的选 Add，点表格顶部的 **▶ Update Tracker**（或跟 Claude 说"把 leads 加到追踪表"），就会进主表 Tracker。Excel 开着也没关系。
+- 在 Leads 页把想投的选 Add，点表格顶部的 **▶ Update Tracker**（或跟 Claude 说"把 leads 加到追踪表"），就会进主表 Tracker。Excel 开着也没关系。之后把 Tracker 里某行的 Status 改成 Withdrawn，下次点 ▶ Update Tracker 时，它在 Leads 页的 Decision 会改成 Pass（Tracker 里这行保留），也会从推荐信清单上去掉。
 - 跟 Claude 说"补全追踪表"，它会读每个广告，填申请截止日期（Deadline，取广告里最早的日期，比如开始审核）、推荐信截止日（Letters Due，只在广告写明材料某天前要收到时才填，否则空着）、投递平台、要不要推荐信、额外材料、签证说明，不会覆盖你自己填的内容。
 
 **3. Cover letter（两套模板）**

@@ -1,5 +1,6 @@
 """One-step tracker update, no Claude needed:
 moves Leads rows marked Add into the Tracker (academic and, if set up, industry tracker),
+marks the Leads row of every Withdrawn Tracker row Decision = Pass,
 refreshes the shared letter-writer file, and copies updated master files from My Materials
 into the job market folder (sync_materials.py; skipped when no materials index exists).
 
@@ -21,6 +22,7 @@ from openpyxl.styles import Font
 
 from common import close_in_excel, load_config, reopen_in_excel, restore_dropdowns, trackers
 from leads import promote
+from sort_tracker import pass_withdrawn
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LABEL = "▶ Update Tracker (click: moves Leads marked Add, refreshes the letter list)"
@@ -30,6 +32,8 @@ SHORTCUT = "Update Tracker"   # macOS Shortcuts shortcut that runs this script (
 def add_buttons(path):
     """Excel's sandbox will not launch a .command file, but it may open a shortcuts:// URL."""
     wb = load_workbook(path)
+    for e, p in pass_withdrawn(wb):
+        print(f"Leads -> Pass (withdrawn): {e} | {p}")
     url = "shortcuts://run-shortcut?name=" + urllib.parse.quote(SHORTCUT)
     for name, cell in (("Tracker", "H1"), ("Leads", "H1")):
         if name not in wb.sheetnames:
