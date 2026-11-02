@@ -305,7 +305,8 @@ column per writer (Sent / Waiting) and Comments columns for you and each writer.
   shows those writers as Received on rows whose letters go through that system, where their letter
   already sits; `email_comment: true` copies Letters To into your Comments on rows where it starts
   with "Email to" (unless your comment already gives those addresses), so writers see they must
-  email the letter themselves.
+  email the letter themselves; `comment_phrases` (e.g. `["I can not see the letter status"]`) copies
+  each phrase that Letters To contains into your Comments, once.
 - Optional `letter_share_letters` (e.g. `{"academic": "Academic", "industry": "Econ consulting"}`) adds a
   Letter column naming which of the writer's letters a position uses. Optional `letter_share_archive`
   (`sheet`, `prefixes`, `summary` (each with optional `status` and `submitted` date), `note`) moves positions with Letters? = Me (letters the writers upload
