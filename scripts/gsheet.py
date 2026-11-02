@@ -126,7 +126,7 @@ def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_
     hand_cols: [(column, "status" | "comment", writer name or None for you)];
     frozen_cols: number of columns kept in view when scrolling right;
     sheet: the tab to write (default: the first tab, which is renamed "Letter Requests");
-    pinned: rows right under the headers that stay in place (frozen with them, kept out of sorting);
+    pinned: rows right under the headers that stay in place (kept out of sorting; they scroll with the list);
     memory: a dict kept between runs. With pinned rows, the sort set in the sheet's filter is applied
     here to the rows below them and taken off the filter (Google would move the pinned rows too), and
     remembered in memory["sort"] so the next refresh sorts the same way.
@@ -179,7 +179,7 @@ def push_letter_list(cfg, title, note, cols, table, link_col, date_cols, status_
     reqs.append({"unmergeCells": {"range": {"sheetId": ws.id, "startRowIndex": 0, "endRowIndex": 2}}})
     # freeze before merging row 1, since a merge may not cross the frozen columns
     reqs.append({"updateSheetProperties": {"properties": {"sheetId": ws.id, "gridProperties": {
-        "frozenRowCount": HEADER_ROW + pinned, "frozenColumnCount": frozen_cols, "hideGridlines": True}},
+        "frozenRowCount": HEADER_ROW, "frozenColumnCount": frozen_cols, "hideGridlines": True}},
         "fields": "gridProperties(frozenRowCount,frozenColumnCount,hideGridlines)"}})
     reqs.append({"updateCells": {"range": {"sheetId": ws.id, "startColumnIndex": 0, "endColumnIndex": first_hand},
                                  "fields": "*"}})

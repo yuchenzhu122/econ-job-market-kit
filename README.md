@@ -310,8 +310,10 @@ column per writer (Sent / Waiting) and Comments columns for you and each writer.
   Letter column naming which of the writer's letters a position uses. Optional `letter_share_archive`
   (`sheet`, `prefixes`, `summary`, `note`) moves positions with Letters? = Me (letters the writers upload
   once, e.g. to Interfolio, and you send on yourself) to a second tab of the Google Sheet, and pins one
-  summary row per letter at the top of the first tab, where writers mark that letter once. Your sort
-  in the sheet is applied below the pinned rows.
+  summary row per letter at the top of the first tab (it scrolls with the list), where writers mark
+  that letter once. Your sort in the sheet is applied below the pinned rows. Optional
+  `letter_share_frozen_cols` (default 4: #, Employer, Position, Type) sets how many columns stay in
+  view while scrolling right.
 - **To change a date on it** (Deadline, Letters Due, I Applied On), edit Deadline, Letters Due or
   Submitted in your own tracker, then click ▶ Update Tracker; what you type in the tracker always
   wins, and Claude only fills empty cells. Changes made directly in those columns of the list are

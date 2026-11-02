@@ -53,8 +53,10 @@ STATUS_COLORS = [("Not started", "EDEDED", "595959"), ("In progress", "FFEB9C", 
                  ("Flyout", "9BC2E6", "1F3864"), ("Offer", "70AD47", "FFFFFF")]
 
 
-# #, Employer, Position and Type stay in view while scrolling right
-FROZEN_COLS = 4
+def frozen_cols(cfg):
+    """Columns that stay in view while scrolling right: config["letter_share_frozen_cols"], by default
+    4 (#, Employer, Position, Type)."""
+    return int(cfg.get("letter_share_frozen_cols") or 4)
 
 
 def _lines(text, char_width, width):
@@ -321,7 +323,7 @@ def _save(cfg, pages, dst, hand, gsheet_ok):
             for (title, rows), (sh, cols, table, LINK, DATES, STATUS, HAND) in zip(pages, pushes):
                 url = push_letter_list(cfg, sh["A1"].value, sh["A2"].value, cols, table, link_col=LINK, date_cols=DATES,
                                        status_col=STATUS, status_colors=STATUS_COLORS, hand_cols=HAND,
-                                       frozen_cols=FROZEN_COLS, hide=cfg.get("letter_share_hide", []),
+                                       frozen_cols=frozen_cols(cfg), hide=cfg.get("letter_share_hide", []),
                                        sheet=None if title == "Letter Requests" else title,
                                        pinned=sum(1 for x in rows if x.get("Pinned")),
                                        memory=memory.setdefault(title, {}))
@@ -351,7 +353,7 @@ def _fill(cfg, sh, title, rows, hand):
     sh["A2"].font = Font(name=FONT, size=10, italic=True, color="555555")
     # text cannot overflow past the frozen columns, so the title and note wrap inside them
     for r in (1, 2):
-        sh.merge_cells(start_row=r, start_column=1, end_row=r, end_column=FROZEN_COLS)
+        sh.merge_cells(start_row=r, start_column=1, end_row=r, end_column=frozen_cols(cfg))
         sh.cell(row=r, column=1).alignment = Alignment(wrap_text=True, vertical="top")
     # no formulas: the file is mostly viewed in a browser preview (Dropbox/OneDrive), which does not
     # recalculate them, so a "Days Left" formula would show up blank
@@ -361,7 +363,7 @@ def _fill(cfg, sh, title, rows, hand):
     if letters:
         cols.append(("Letter", 16))
     LINK, STATUS, DATES = 6, 9, (8, 10, 11)
-    frozen_width = sum(w for _, w in cols[:FROZEN_COLS])
+    frozen_width = sum(w for _, w in cols[:frozen_cols(cfg)])
     sh.row_dimensions[1].height = 20 * _lines(sh["A1"].value, 1.6, frozen_width)
     sh.row_dimensions[2].height = 13 * _lines(sh["A2"].value, 1.0, frozen_width)
     HAND = [(len(cols) + 1 + i, kind, who) for i, (_, _, kind, who) in enumerate(hand_columns(cfg))]
@@ -395,7 +397,7 @@ def _fill(cfg, sh, title, rows, hand):
         for text, bg, fg in choices:
             sh.conditional_formatting.add(f"{a}5:{b}{last}", FormulaRule(
                 formula=[f'{a}5="{text}"'], fill=PatternFill("solid", fgColor=bg), font=Font(name=FONT, color=fg)))
-    sh.freeze_panes = sh.cell(row=5 + sum(1 for x in rows if x.get("Pinned")), column=FROZEN_COLS + 1)
+    sh.freeze_panes = sh.cell(row=5, column=frozen_cols(cfg) + 1)
     sh.sheet_view.showGridLines = False
     # locked except the hand-filled columns (writer status and comments), which anyone with the link can edit
     for c, kind, _ in HAND:
