@@ -36,8 +36,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter as L
 from openpyxl.worksheet.datavalidation import DataValidation
 
-from common import (close_in_excel, ensure_date_column, ensure_text_column, jm_path, load_config, norm_link, reopen_in_excel,
-                    restore_dropdowns, tracker_path, trackers)
+from common import (close_in_excel, default_letters_to, ensure_date_column, ensure_text_column, jm_path, letters_choice,
+                    load_config, norm_link, reopen_in_excel, restore_dropdowns, tracker_path, trackers)
 
 COLS = [("Found", 11), ("Fit", 8), ("Employer", 26), ("Position", 30), ("Track", 12), ("Type", 15),
         ("Location", 16), ("Deadline", 11), ("Why", 44), ("Flags", 26), ("Source", 7), ("Link", 22),
@@ -442,6 +442,8 @@ def promote(cfg, path, kind="academic"):
                "Notes": (f"From scan ({g(2)} fit): {g(9) or ''} | {g(10) or ''} | "
                          + ("Apply Via and Letters?" if "Apply Via" in H else "Letters?") + " guessed from the ad; check."
                          + (f" | Found via {g(11)}" if kind == "industry" and str(g(11) or "") not in SOURCES else "")).strip()}
+        if letters == "Yes":   # Me when the user sends these letters on (e.g. Interfolio); see letters_choice
+            row["Letters?"] = letters_choice(cfg, default_letters_to(row["Apply Via"]))
         if kind != "industry":
             row["Carnegie"] = g(14)
         if kind == "industry":

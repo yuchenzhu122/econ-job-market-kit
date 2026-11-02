@@ -69,9 +69,14 @@ a confirmation email says that writer's letter arrived; never fill or change the
    - Letters?: **Yes** if the ad asks for letters and says how they are sent (an application
      system that emails the writers, or an email address); **Waiting** if it asks only for
      references' names / contacts (contacted later, or only if shortlisted) or asks for letters
-     without saying how; **No** if it asks for neither. Only Yes rows go on the writers' list;
-     the user changes Waiting to Yes once letters are requested. Older trackers may lack
-     "Waiting" in the `Lists` sheet's Yes/No column: append it below "No".
+     without saying how; **No** if it asks for neither. Only Yes and Me rows go on the writers' list;
+     the user changes Waiting to Yes once letters are requested. **Me** instead of Yes when
+     Letters To starts with one of config `letter_share_archive.prefixes` (e.g. "Interfolio",
+     "Email to": the user sends these letters on; second tab of the list), see `letters_choice`
+     in `scripts/common.py`. When you fill an empty Letters To on a row whose Letters? = Yes was
+     guessed by the scan (Notes say "Letters? guessed from the ad"), apply the same rule. Any
+     other Yes was set by the user: never change it to Me (a Yes they chose goes on the first tab). Older trackers may lack "Waiting" or "Me" in the `Lists` sheet's
+     Yes/No column: append it at the bottom.
    - Letters To (when Letters? = Yes or Waiting): how the writers send their letter, from the ad, in
      English (the writers read it on their list). Academic systems email each writer a request
      once the user lists them: "Interfolio: the system emails you a request" (same for
@@ -107,7 +112,7 @@ a confirmation email says that writer's letter arrived; never fill or change the
 
 The tracker is private and never shared. The letter writers see only this list.
 
-`scripts/export_letter_list.py` writes it from the tracker (rows with Letters? = Yes, minus
+`scripts/export_letter_list.py` writes it from the tracker (rows with Letters? = Yes or Me, minus
 Rejected / Withdrawn, soonest deadline first) to `letter_share_file` (a read-only Excel backup)
 and, if `letter_share_gsheet` is set, to that Google Sheet, which the writers edit. Columns:
 

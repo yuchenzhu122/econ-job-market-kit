@@ -289,6 +289,15 @@ def ensure_submitted_column(ws):
 LETTER_SYSTEMS = ("interfolio", "joe", "econjobmarket", "academicjobsonline")
 
 
+def letters_choice(cfg, letters_to):
+    """Letters? for a row that needs letters: 'Me' when Letters To starts with one of
+    config["letter_share_archive"]["prefixes"] (letters the user sends on, e.g. through Interfolio),
+    else 'Yes'. Only a default: a Yes the user sets by hand stays Yes."""
+    arch = cfg.get("letter_share_archive") or {}
+    pre = tuple(p.lower() for p in arch.get("prefixes", []))
+    return "Me" if arch.get("sheet") and pre and str(letters_to or "").strip().lower().startswith(pre) else "Yes"
+
+
 def default_letters_to(apply_via):
     """'Letters To' text for a row that has none yet: the system's request email for the academic
     systems above, else '' (read the ad)."""

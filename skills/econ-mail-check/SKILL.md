@@ -54,7 +54,7 @@ ad-hoc scripts.
        asking the user's referees to submit them now (e.g. "please have your references submit
        letters", "your references have been contacted", a system request sent to a writer).
        `show` prints each row's Letters? value: when the row is Waiting or No, say "建议把
-       Letters? 改成 Yes" (the user changes it; Yes rows go on the writers' list). Add how the
+       Letters? 改成 Yes" (the user changes it; Yes and Me rows go on the writers' list). Add how the
        letters must be sent, if the email says, for the Letters To column.
      - **An interview invitation**, campus visit / flyout, or a request for more materials, with
        any date or reply deadline in the email.

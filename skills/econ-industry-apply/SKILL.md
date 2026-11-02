@@ -41,7 +41,8 @@ letter PDF, form_answers.md) and `Job_Description.txt`, the saved posting;
    Fill empty cells only: Fit (High / Medium / Low), Category, Level,
    Location, Source, Apply Via, Req ID, Deadline (only if stated), Visa (Sponsors / No
    sponsorship / Not stated, from the ad's own words), Letters? (Yes if it asks for
-   recommendation letters and says how; Waiting if references are contacted later or the ad does
+   recommendation letters and says how, or Me when Letters To starts with one of config
+   `letter_share_archive.prefixes`, e.g. "Email to"; never turn a Yes the user set into Me; Waiting if references are contacted later or the ad does
    not say how; else No), Letters To (when Letters? = Yes or Waiting: how writers send them, from the ad,
    in English, e.g. "Email to letters@firm.com" or "Greenhouse: the system emails you a
    request"; add the column with `ensure_text_column(ws, "Letters To")` if the tracker lacks it),
@@ -86,7 +87,7 @@ letter PDF, form_answers.md) and `Job_Description.txt`, the saved posting;
 7. **Update** the row (when the user says it is submitted, first check that
    `Job_Description.txt` is in the job's folder): Resume = Drafted, Cover Letter, Form Answers; Notes += "Materials
    <date>". After the user says it is submitted: Status = Submitted, Submitted = date. If
-   Letters? = Yes, run `python3 S/export_letter_list.py` so the writers see it.
+   Letters? = Yes or Me, run `python3 S/export_letter_list.py` so the writers see it.
 8. **Report** in the user's language: verdict, what was tailored (objective and skills lines
    quoted), file paths, anything the posting needs that the materials do not cover truthfully.
 

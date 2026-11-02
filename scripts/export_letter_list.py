@@ -2,7 +2,7 @@
 
   python3 scripts/export_letter_list.py
 
-Reads the Tracker sheet of every tracker (academic and, if set up, industry), keeps rows with Letters? = Yes (skipping Withdrawn/Rejected), sorts them by deadline, and writes a
+Reads the Tracker sheet of every tracker (academic and, if set up, industry), keeps rows with Letters? = Yes or Me (skipping Withdrawn/Rejected), sorts them by deadline, and writes a
 separate, read-only-style workbook to config["letter_share_file"] (e.g. a file in OneDrive or
 Google Drive). Share that file's link once with your letter writers; re-running this script
 overwrites the same file, so the link keeps working and always shows the latest list.
@@ -185,7 +185,7 @@ def _tracker_rows(cfg, src, hand, prev, kind="academic"):
     for r in range(5, ws.max_row + 1):
         get = lambda h: ws.cell(row=r, column=hdr[h]).value
         emp = get("Employer")
-        if not emp or str(emp).startswith("EXAMPLE") or str(get("Letters?")).strip() != "Yes":
+        if not emp or str(emp).startswith("EXAMPLE") or str(get("Letters?")).strip() not in ("Yes", "Me"):
             continue
         status = str(get("Status") or "").strip() or "Not started"
         if status in ("Withdrawn", "Rejected"):
@@ -224,21 +224,20 @@ def _tracker_rows(cfg, src, hand, prev, kind="academic"):
                      "Type": next((get(c) for c in ("Type", "Category") if c in hdr), None),
                      "Field": field,
                      "Letters To": letters_to, "Link": get("Link"), "Status": status,
-                     "Kind": kind, "Letter": (cfg.get("letter_share_letters") or {}).get(kind, ""),
+                     "Kind": kind, "Me": str(get("Letters?")).strip() == "Me", "Letter": (cfg.get("letter_share_letters") or {}).get(kind, ""),
                      **{h: got.get(h, "") for h in hand}})
     return rows
 
 
 def _pages(cfg, rows, hand, prev):
-    """[(sheet title, rows)]: the main page, and with config["letter_share_archive"] a second page for
-    positions whose Letters To starts with one of its prefixes (letters the writers upload once, e.g.
-    to a dossier service, and the user sends on); its summary rows go at the top of the main page."""
+    """[(sheet title, rows)]: the main page (Letters? = Yes), and with config["letter_share_archive"] a
+    second page for Letters? = Me (letters the writers upload once, e.g. to Interfolio, and the user
+    sends on); its summary rows go at the top of the main page."""
     arch = cfg.get("letter_share_archive") or {}
     if not arch.get("sheet"):
         return [("Letter Requests", rows)]
-    pre = tuple(p.lower() for p in arch.get("prefixes", [])) or ("\0",)
-    moved = [x for x in rows if x["Letters To"].lower().startswith(pre)]
-    stay = [x for x in rows if not x["Letters To"].lower().startswith(pre)]
+    moved = [x for x in rows if x["Me"]]
+    stay = [x for x in rows if not x["Me"]]
     names, today = cfg.get("letter_share_letters") or {}, dt.date.today()
     top = []
     for s in arch.get("summary", []):

@@ -62,7 +62,7 @@ if IND:
                      "LinkedIn Easy Apply", "Indeed", "Handshake", "Email", "Other"],
         "Status": ["Not started", "In progress", "Submitted", "OA / Case", "Interview", "Final round", "Offer",
                    "Rejected", "Withdrawn"],
-        "Yes/No": ["Yes", "No", "Waiting"],
+        "Yes/No": ["Yes", "No", "Waiting", "Me"],
         "Letter": ["Received"],
         "Cover Letter": ["To write", "Drafted", "Final", "Not needed"],
         "Source": ["LinkedIn", "Indeed", "NABE", "Company site", "JOE", "Referral", "Recruiter", "Handshake", "Other"],
@@ -82,7 +82,7 @@ else:
                  "HigherEdJobs", "Chronicle Jobs", "Inside Higher Ed Careers", "Employer website", "Email", "LinkedIn / Handshake", "USAJOBS", "Other"],
     "Status": ["Not started", "In progress", "Submitted", "Interview", "Flyout", "Offer",
                "Rejected", "Withdrawn"],
-    "Yes/No": ["Yes", "No", "Waiting"],
+    "Yes/No": ["Yes", "No", "Waiting", "Me"],
     "Letter": ["Received"],
     "Cover Letter": ["To write", "Drafted", "Final", "Not needed"],
   }
@@ -124,7 +124,7 @@ if IND:
     ("Cover Letter", 11, "in", "To write / Drafted / Final / Not needed"),
     ("Form Answers", 11, "in", "Short answers for the application form (form_answers.md in the job's folder)"),
     ("Still Need", 22, "in", "What's missing, e.g. 'writing sample, transcript'"),
-    ("Letters?", 9, "in", "Yes = letters needed and the ad says how (a system request or an email): shown on the letter writers' list. Waiting = references only, contacted later, or letters without saying how: not on the list until you change it to Yes. No = no letters."),
+    ("Letters?", 9, "in", "Yes = letters needed and the ad says how (a system request or an email): shown on the letter writers' list. Waiting = references only, contacted later, or letters without saying how: not on the list until you change it to Yes. Me = letters you send yourself (e.g. through Interfolio): on the second tab of the writers' list. No = no letters."),
     ("Letters To", 24, "in", LETTERS_TO_NOTE),
   ] + WRITER_COLS + [
     ("Referral / Contact", 20, "in", "Who you know there, referral status"),
@@ -147,7 +147,7 @@ else:
     ("Submitted", 12, "date", "Date you submitted. Type it yourself, or let the optional mail check fill it from confirmation emails."),
     ("Still Need", 26, "in", "Type what's missing, e.g. 'cover letter, teaching evals'. Leave blank when everything is ready."),
     ("Cover Letter", 11, "in", "To write / Drafted / Final / Not needed. Ask Claude: 'write the cover letter for <Employer>' and it updates this cell. Files are in 09_Cover_Letters."),
-    ("Letters?", 9, "in", "Yes = letters needed and the ad says how (a system request or an email): shown on the letter writers' list. Waiting = references only, contacted later, or letters without saying how: not on the list until you change it to Yes. No = no letters."),
+    ("Letters?", 9, "in", "Yes = letters needed and the ad says how (a system request or an email): shown on the letter writers' list. Waiting = references only, contacted later, or letters without saying how: not on the list until you change it to Yes. Me = letters you send yourself (e.g. through Interfolio): on the second tab of the writers' list. No = no letters."),
     ("Letters To", 24, "in", LETTERS_TO_NOTE),
   ] + WRITER_COLS + [
     ("Notes", 34, "in", "Anything else: interview dates, contacts, what to stress in the cover letter."),
@@ -257,7 +257,8 @@ for head in ("Resume", "Form Answers"):
                             ("Drafted", "FFEB9C", "9C5700"), ("Final", "C6EFCE", "006100")):
             cfr(tr, rng, f'{k}="{val}"', f1, c1)
 for head, vals in (("Fit", (("High", "C6EFCE", "006100"), ("Medium", "FFEB9C", "9C5700"), ("Low", "EDEDED", "7F7F7F"))),
-                   ("Letters?", (("Yes", "C6EFCE", "006100"), ("Waiting", "FFEB9C", "9C5700"), ("No", "EDEDED", "7F7F7F")))):
+                   ("Letters?", (("Yes", "C6EFCE", "006100"), ("Waiting", "FFEB9C", "9C5700"), ("No", "EDEDED", "7F7F7F"),
+                                 ("Me", "DDEBF7", "1F3864")))):
     if head in C:
         k, rng = f"${C[head]}{FIRST}", f"{C[head]}{FIRST}:{C[head]}{LAST}"
         for val, f1, c1 in vals:
