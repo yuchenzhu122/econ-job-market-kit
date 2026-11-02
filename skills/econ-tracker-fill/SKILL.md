@@ -74,7 +74,9 @@ a confirmation email says that writer's letter arrived; never fill or change the
      Letters To starts with one of config `letter_share_archive.prefixes` (e.g. "Interfolio",
      "Email to": the user sends these letters on; second tab of the list), see `letters_choice`
      in `scripts/common.py`. When you fill an empty Letters To on a row whose Letters? = Yes was
-     guessed by the scan (Notes say "Letters? guessed from the ad"), apply the same rule. Any
+     guessed by the scan (Notes say "Letters? guessed from the ad"), apply the same rule; the same
+     when the scan guessed No (or the cell is empty) but the ad asks for letters and you fill
+     Letters To with how they are sent (e.g. "Email to …"): set Yes or Me by the rule. Any
      other Yes was set by the user: never change it to Me (a Yes they chose goes on the first tab). Older trackers may lack "Waiting" or "Me" in the `Lists` sheet's
      Yes/No column: append it at the bottom.
    - Letters To (when Letters? = Yes or Waiting): how the writers send their letter, from the ad, in

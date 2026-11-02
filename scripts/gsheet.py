@@ -57,6 +57,17 @@ def row_keys(link, employer, position):
     return keys
 
 
+def add_keys(out, keys, got, shared):
+    """out[k] = got for each key, except a link that two positions share (one ad listing several
+    jobs): that key is dropped (collected in shared), so each position is found by employer + position."""
+    for k in keys:
+        if k.startswith("L:") and (k in shared or (k in out and out[k] is not got)):
+            shared.add(k)
+            out.pop(k, None)
+        else:
+            out[k] = got
+
+
 def _open(cfg, sheet=None):
     import warnings
     warnings.filterwarnings("ignore", module="google.*|urllib3.*")   # Python 3.9 / LibreSSL notices
@@ -79,7 +90,7 @@ def read_writer_status(cfg, headers):
     archive = (cfg.get("letter_share_archive") or {}).get("sheet")
     if archive:
         tabs.append(book.worksheet(archive))
-    out = {}
+    out, shared = {}, set()
     for tab in tabs:
         vals = tab.get_all_values()
         h = _header_row(vals)
@@ -91,9 +102,8 @@ def read_writer_status(cfg, headers):
             row = row + [""] * (len(head) - len(row))
             got = {name: row[col[name]].strip() for name in headers if name in col and row[col[name]].strip()}
             if got:
-                for k in row_keys(row[col["Link"]] if "Link" in col else "", row[col["Employer"]],
-                                  row[col["Position"]] if "Position" in col else ""):
-                    out[k] = got
+                add_keys(out, row_keys(row[col["Link"]] if "Link" in col else "", row[col["Employer"]],
+                                       row[col["Position"]] if "Position" in col else ""), got, shared)
     return out
 
 

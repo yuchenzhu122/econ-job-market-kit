@@ -16,8 +16,10 @@ application deadline.
 After those come the hand-filled columns: each writer's status (Sent / Waiting), then the comments,
 "<your first name> Comments" and "<writer> Comments" for each writer, filled in by hand in the
 shared Google Sheet. Each refresh reads
-these cells back first and keeps them, matching positions by link (or employer and position);
-without a Google Sheet they are kept from the previous Excel file. (The tracker's own writer
+these cells back first and keeps them, matching positions by link (or employer and position; a link
+that several tracker rows share is not used); without a Google Sheet they are kept from the previous
+Excel file. Entries for a position that leaves the list (e.g. Letters? set to No) are kept aside in
+letter_share_state.json and come back if it returns. (The tracker's own writer
 columns are separate: the mail check marks Received there.)
 Optional config["letter_share_auto"]: "received_via" ({system: [writers]}) shows those writers as
 Received on rows whose Letters To or Apply Via names the system (their letter already sits there);
@@ -43,7 +45,7 @@ from openpyxl.utils import get_column_letter as L
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from common import default_letters_to, jm_path, load_config, trackers, undated_first
-from gsheet import WRITER_CHOICES, row_keys
+from gsheet import WRITER_CHOICES, add_keys, row_keys
 
 # colors for the Status column, same as the tracker
 STATUS_COLORS = [("Not started", "EDEDED", "595959"), ("In progress", "FFEB9C", "9C5700"),
@@ -71,7 +73,7 @@ def read_xlsx_status(path, headers):
     """{row key: {header: value}} for the given headers, from the previous Excel export."""
     if not os.path.exists(path):
         return {}
-    out = {}
+    out, shared = {}, set()
     for sh in load_workbook(path).worksheets:       # the main page and, if any, the archive page
         col = {sh.cell(row=4, column=c).value: c for c in range(1, sh.max_column + 1)}
         if "Employer" not in col:
@@ -80,10 +82,10 @@ def read_xlsx_status(path, headers):
             got = {h: str(sh.cell(row=r, column=col[h]).value).strip() for h in headers
                    if h in col and sh.cell(row=r, column=col[h]).value}
             if got:
-                for k in row_keys(sh.cell(row=r, column=col["Link"]).value if "Link" in col else None,
-                                  sh.cell(row=r, column=col["Employer"]).value,
-                                  sh.cell(row=r, column=col["Position"]).value if "Position" in col else None):
-                    out[k] = got
+                add_keys(out, row_keys(sh.cell(row=r, column=col["Link"]).value if "Link" in col else None,
+                                       sh.cell(row=r, column=col["Employer"]).value,
+                                       sh.cell(row=r, column=col["Position"]).value if "Position" in col else None),
+                         got, shared)
     return out
 
 
@@ -146,14 +148,19 @@ def export():
             for k, got in read_xlsx_status(copy, hand).items():
                 prev[k] = {**got, **prev.get(k, {})}
             print(f"NOTE: found {os.path.basename(copy)}; its entries were merged in. You can delete it.")
+    # what was typed for a position while it was off the list (e.g. Letters? set to No for a while)
+    for item in _state(cfg).get("parked", []):
+        if not any(k in prev for k in item["keys"]):
+            prev.update({k: item["got"] for k in item["keys"]})
     _write(cfg, trackers(cfg) or [("academic", src)], dst, hand, prev, gsheet_ok)
     remember_write(cfg, dst)
 
 
 def _write(cfg, srcs, dst, hand, prev, gsheet_ok):
     rows = []
+    shared = _shared_links(srcs)
     for kind, src in srcs:
-        rows += _tracker_rows(cfg, src, hand, prev, kind)
+        rows += _tracker_rows(cfg, src, hand, prev, kind, shared)
     blank = dt.date(2000, 1, 1) if undated_first(cfg) else dt.date(2099, 12, 31)
     rows.sort(key=lambda x: x["Deadline"] or blank)
     pages = _pages(cfg, rows, hand, prev)
@@ -161,18 +168,38 @@ def _write(cfg, srcs, dst, hand, prev, gsheet_ok):
     # what was typed for a position that no longer needs letters (Letters? changed, or the row was
     # removed) leaves the list; say so, so it can be copied back if that was a mistake
     used = {k for x in rows for k in row_keys(x["Link"], x["Employer"], x["Position"])}
-    seen = set()
+    seen, parked = set(), []
     for k, got in (prev or {}).items():
         if id(got) in seen or not k.startswith("E:"):
             continue
         seen.add(id(got))
         keys = [j for j, g in prev.items() if g is got]
         if not any(j in used for j in keys):
-            print(f"NOTE: no longer on the list, so this is dropped: {k[2:]} -> {got}")
+            # kept aside, and put back if the position returns to the list (Letters? back to Yes / Me)
+            parked.append({"keys": keys, "got": got})
+            print(f"NOTE: no longer on the list; kept aside until it returns: {k[2:]} -> {got}")
+    remember_write(cfg, dst, parked=parked)
     _save(cfg, pages, dst, hand, gsheet_ok)
 
 
-def _tracker_rows(cfg, src, hand, prev, kind="academic"):
+def _shared_links(srcs):
+    """Links that more than one tracker row uses (one ad listing several jobs): such a link does not
+    say which position an entry on the list belongs to, so those rows are matched by employer + position."""
+    seen, shared = set(), set()
+    for _, src in srcs:
+        ws = load_workbook(src, read_only=True)["Tracker"]
+        rows = ws.iter_rows(min_row=4, values_only=True)
+        head = list(next(rows))
+        if "Link" not in head:
+            continue
+        for row in rows:
+            link = str(row[head.index("Link")] or "").strip()
+            if link:
+                (shared if link in seen else seen).add(link)
+    return shared
+
+
+def _tracker_rows(cfg, src, hand, prev, kind="academic", shared=()):
     """Rows needing letters from one tracker, with what writers typed on the shared list (prev)."""
     ws = load_workbook(src, data_only=False)["Tracker"]
     hdr = {ws.cell(row=4, column=c).value: c for c in range(1, ws.max_column + 1) if ws.cell(row=4, column=c).value}
@@ -185,7 +212,14 @@ def _tracker_rows(cfg, src, hand, prev, kind="academic"):
     for r in range(5, ws.max_row + 1):
         get = lambda h: ws.cell(row=r, column=hdr[h]).value
         emp = get("Employer")
-        if not emp or str(emp).startswith("EXAMPLE") or str(get("Letters?")).strip() not in ("Yes", "Me"):
+        if not emp or str(emp).startswith("EXAMPLE"):
+            continue
+        if str(get("Letters?")).strip() not in ("Yes", "Me"):
+            to = next((str(get(c) or "").strip() for c in ("Letters To", "Letters Via") if c in hdr), "")
+            if str(get("Letters?") or "").strip() in ("No", "None", "") and to.lower().startswith("email to") \
+                    and str(get("Status") or "").strip() not in ("Withdrawn", "Rejected"):
+                print(f"NOTE: {emp} | {get('Position')}: Letters To says '{to[:40]}' but Letters? is "
+                      f"{get('Letters?') or 'empty'}, so it is not on the list (set Yes or Me if it needs letters)")
             continue
         status = str(get("Status") or "").strip() or "Not started"
         if status in ("Withdrawn", "Rejected"):
@@ -204,7 +238,8 @@ def _tracker_rows(cfg, src, hand, prev, kind="academic"):
         sub = get("Submitted") if "Submitted" in hdr else None
         if isinstance(sub, dt.datetime):
             sub = sub.date()
-        got = dict(next((prev[k] for k in row_keys(get("Link"), emp, get("Position")) if k in prev), {}))
+        link = get("Link") if str(get("Link") or "").strip() not in shared else None
+        got = dict(next((prev[k] for k in row_keys(link, emp, get("Position")) if k in prev), {}))
         for w in cfg["letter_writers"]:       # the mail check confirmed this letter: show it to everyone
             if w in hdr and str(get(w) or "").strip() in ("Received", "Uploaded"):
                 got[w] = "Received"
