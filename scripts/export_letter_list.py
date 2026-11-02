@@ -269,7 +269,8 @@ def _tracker_rows(cfg, src, hand, prev, kind="academic", shared=()):
 def _pages(cfg, rows, hand, prev):
     """[(sheet title, rows)]: the main page (Letters? = Yes), and with config["letter_share_archive"] a
     second page for Letters? = Me (letters the writers upload once, e.g. to Interfolio, and the user
-    sends on); its summary rows go at the top of the main page."""
+    sends on); its summary rows go at the top of the main page (optional "status" and "submitted",
+    an ISO date, fill their Status and I Applied On)."""
     arch = cfg.get("letter_share_archive") or {}
     if not arch.get("sheet"):
         return [("Letter Requests", rows)]
@@ -283,8 +284,10 @@ def _pages(cfg, rows, hand, prev):
         got = dict(next((prev[k] for k in row_keys(None, s["name"], pos) if k in prev), {}))
         got.update({w: "Received" for w in s.get("received", []) if w in cfg["letter_writers"]})
         due = [x["Deadline"] for x in moved if x["Kind"] == s["letter"] and x["Deadline"] and x["Deadline"] >= today]
-        top.append({"Deadline": min(due, default=None), "Letters Due": None, "Submitted": None, "Employer": s["name"],
-                    "Position": pos, "Type": None, "Field": None, "Link": None, "Status": "", "Pinned": True,
+        sent = s.get("submitted")      # when the letter was set up to go to every position, e.g. "2026-11-01"
+        top.append({"Deadline": min(due, default=None), "Letters Due": None, "Employer": s["name"],
+                    "Submitted": dt.date.fromisoformat(sent) if sent else None,
+                    "Position": pos, "Type": None, "Field": None, "Link": None, "Status": s.get("status", ""), "Pinned": True,
                     "Letters To": s.get("letters_to") or "Upload once; I send it to each position",
                     "Kind": s["letter"], "Letter": label, **{h: got.get(h, "") for h in hand}})
     return [("Letter Requests", top + stay), (arch["sheet"], moved)]

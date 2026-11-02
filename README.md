@@ -308,7 +308,7 @@ column per writer (Sent / Waiting) and Comments columns for you and each writer.
   email the letter themselves.
 - Optional `letter_share_letters` (e.g. `{"academic": "Academic", "industry": "Econ consulting"}`) adds a
   Letter column naming which of the writer's letters a position uses. Optional `letter_share_archive`
-  (`sheet`, `prefixes`, `summary`, `note`) moves positions with Letters? = Me (letters the writers upload
+  (`sheet`, `prefixes`, `summary` (each with optional `status` and `submitted` date), `note`) moves positions with Letters? = Me (letters the writers upload
   once, e.g. to Interfolio, and you send on yourself) to a second tab of the Google Sheet, and pins one
   summary row per letter at the top of the first tab (it scrolls with the list), where writers mark
   that letter once. Your sort in the sheet is applied below the pinned rows. Optional
