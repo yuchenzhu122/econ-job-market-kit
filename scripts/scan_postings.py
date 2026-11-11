@@ -414,12 +414,18 @@ def main():
         except (Exception, SystemExit) as e:
             errors.append(f"alert mail: {e}")
 
-    # an ad can sit in several categories of one board (Economics and Family & Consumer Sciences):
-    # judge it once, from the first feed read (Economics), so the keyword rule of an extra
-    # category never drops it and marks it seen
+    # an ad can sit in several categories of one board (Economics and Family & Consumer Sciences),
+    # or one feed can serve two extra categories: judge it once. A copy from the Economics feed
+    # (no keyword rule) wins; copies from extra categories pool their keywords, so one category's
+    # keyword rule never drops an ad another category wants and marks it seen
     first = {}
     for x in posts:
-        first.setdefault(x["id"], x)
+        f = first.setdefault(x["id"], x)
+        if f is not x and "kw" in f:
+            if "kw" in x:
+                f["kw"] = f["kw"] + [k for k in x["kw"] if k not in f["kw"]]
+            else:
+                first[x["id"]] = x
     posts = list(first.values())
 
     stats, new, dropped = {}, [], set()
