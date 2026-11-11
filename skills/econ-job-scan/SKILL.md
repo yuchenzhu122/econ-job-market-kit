@@ -42,7 +42,9 @@ by hand. Use WebFetch only for High/Medium ads whose text is too short to judge.
 
 1. `python3 <repo>/scripts/scan_postings.py` (takes ~2 minutes). It fetches JOE's XML
    export, EJM's JSON feed, the IMF and World Bank Group career sites (sources IMF, WB), and the
-   Economics category RSS of Chronicle Jobs (source CHE) and Inside Higher Ed Careers (IHE), the
+   Economics category RSS of Chronicle Jobs (source CHE) and Inside Higher Ed Careers (IHE) plus any
+   extra categories in `scan.education_keywords` / `scan.extra_categories` (e.g. Family & Consumer
+   Sciences; `section` names the category; only ads naming one of the user's keywords), the
    APSIA job board of policy schools (source APSIA; faculty ads that mention economics), and, when
    `scan.alert_mail` is set, job-alert emails from boards that block scripts such as HigherEdJobs
    (source = the board's code, e.g. HEJ; `text` starts with `EMAIL:`: only the email's lines, so

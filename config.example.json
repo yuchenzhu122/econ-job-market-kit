@@ -98,6 +98,8 @@
     "priority_types": [
       "Teaching-focused"
     ],
+    "_extra_categories_comment": "Optional. More Chronicle / Inside Higher Ed categories to read (their jobsrss URLs); only ads whose title or teaser names one of the keywords pass. Example: {\"name\": \"Family & Consumer Sciences\", \"feeds\": [\"https://jobs.chronicle.com/jobsrss/?PositionType=87\", \"https://jobs.chronicle.com/jobsrss/?PositionType=88\", \"https://careers.insidehighered.com/jobsrss/?FacultyJobs=63\"], \"keywords\": [\"family\", \"consumer\", \"household\"]}",
+    "extra_categories": [],
     "alert_mail": {
       "_comment": "Optional. Job-alert emails for boards that block scripts (HigherEdJobs): create the alert on the board's site, sent to this Mail account. After the first alert arrives, check its sender and job-link format match the board's senders and link.",
       "account": "<Mail account name>",

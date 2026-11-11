@@ -11,7 +11,9 @@ Sources (all public, machine-readable):
   IMF: the IMF's Workday career site (public JSON API)
   WB: the World Bank Group's Cornerstone career site (public search API; economics/research titles)
   CHE / IHE: Chronicle of Higher Education Jobs and Inside Higher Ed Careers (RSS search
-  feeds, newest first; strong on teaching-focused and regional colleges).
+  feeds, newest first; strong on teaching-focused and regional colleges). Economics category,
+  plus optional extra categories from config (scan.education_keywords, scan.extra_categories,
+  e.g. Family & Consumer Sciences) whose ads must name one of the user's keywords.
   APSIA: the job board of the Association of Professional Schools of International Affairs
   (RSS; policy schools' faculty searches, often not on JOE). Only faculty ads that mention
   economics are kept.
@@ -52,6 +54,11 @@ RSS_SITES = {"CHE": "https://jobs.chronicle.com/jobsrss/?PositionType=12",      
 # economics of education, quantitative methods ...); the categories are large and mostly unrelated
 EDU_RSS = {"CHE": "https://jobs.chronicle.com/jobsrss/?PositionType=24",
            "IHE": "https://careers.insidehighered.com/jobsrss/?FacultyJobs=12"}
+# Other categories work the same way, from config scan.extra_categories: a list of
+#   {"name": "Family & Consumer Sciences", "feeds": [<Chronicle / IHE jobsrss URLs>], "keywords": [...]}
+# e.g. Chronicle PositionType=87 (Family & Consumer Sciences), 88 (Human Development);
+# IHE FacultyJobs=63 (Other Social Sciences). Ads must name a keyword in the title or teaser.
+BOARD_HOSTS = {"jobs.chronicle.com": "CHE", "careers.insidehighered.com": "IHE"}
 APSIA_RSS = "https://apsia.org/job-and-internship-openings/feed/"      # WordPress feed, full text included
 IMF_JOBS = "https://imf.wd5.myworkdayjobs.com/wday/cxs/imf/IMF"        # Workday public job API
 WB_SITE = "https://worldbankgroup.csod.com/ux/ats/careersite/1/home?c=worldbankgroup"
@@ -192,15 +199,17 @@ def wb_postings():
     return out
 
 
-def rss_postings(src, edu=False):
-    """Ads in the Economics (or, with edu, Education) category of a Madgex job board's RSS feed.
+def rss_postings(src, feed=None, label=None, keywords=None):
+    """Ads in the Economics category of a Madgex job board's RSS feed, or in another category
+    (feed, label) whose ads keep() passes only when they name one of `keywords`.
     Full text is fetched later (rss_details) only for ads that pass the filter, to keep requests few."""
     import email.utils
     out, seen = [], set()
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=RSS_DAYS)
-    feed = (EDU_RSS if edu else RSS_SITES)[src]
+    feed = feed or RSS_SITES[src]
+    sep = "&" if "?" in feed else "?"
     for page in range(1, RSS_PAGES + 1):
-        items = re.findall(r"<item>(.*?)</item>", fetch(f"{feed}&page={page}"), re.S)
+        items = re.findall(r"<item>(.*?)</item>", fetch(f"{feed}{sep}page={page}"), re.S)
         if not items:
             break
         for it in items:
@@ -218,10 +227,31 @@ def rss_postings(src, edu=False):
             emp, _, title = clean(g("title")).partition(": ")
             if not title:
                 emp, title = "", emp
-            out.append({"source": src, "id": f"{src}-{m.group(1)}", "url": link, "edu": edu,
-                        "section": "Academic (Education category)" if edu else "Academic",
-                        "title": title, "employer": emp, "department": "", "location": "", "deadline": "",
-                        "fields": [], "field_names": [], "text": clean(g("description"))})
+            x = {"source": src, "id": f"{src}-{m.group(1)}", "url": link,
+                 "section": f"Academic ({label} category)" if label else "Academic",
+                 "title": title, "employer": emp, "department": "", "location": "", "deadline": "",
+                 "fields": [], "field_names": [], "text": clean(g("description"))}
+            if keywords is not None:
+                x["kw"] = list(keywords)
+            out.append(x)
+    return out
+
+
+def extra_feeds(sc):
+    """(name, function) for each extra board category in config: the Education category when
+    scan.education_keywords is set, plus every scan.extra_categories entry."""
+    cats = []
+    if sc.get("education_keywords"):
+        cats.append({"name": "Education", "feeds": list(EDU_RSS.values()), "keywords": sc["education_keywords"]})
+    cats += [c for c in sc.get("extra_categories") or [] if c.get("feeds") and c.get("keywords")]
+    out = []
+    for c in cats:
+        for url in c["feeds"]:
+            src = BOARD_HOSTS.get(re.sub(r"^https?://([^/]+).*", r"\1", url))
+            if not src:
+                continue        # only Madgex boards (Chronicle, Inside Higher Ed) are read this way
+            out.append((f"{src} {c['name']}",
+                        lambda src=src, url=url, c=c: rss_postings(src, url, c["name"], c["keywords"])))
     return out
 
 
@@ -317,12 +347,13 @@ def keep(x, sc, today):
         return False, "rank"
     if re.search(r"adjunct|part\s*-?\s*time|\bPT\b", x["title"], re.I):
         return False, "rank"
+    named = "kw" in x and any(k.lower() in x["title"].lower() for k in x["kw"])   # e.g. "Personal Financial Planning"
     if (x["source"] in RSS_SITES and OTHER_FIELD.search(x["title"])
-            and not re.search(r"econ", x["title"], re.I)):
+            and not re.search(r"econ", x["title"], re.I) and not named):
         return False, "field"
-    if x.get("edu"):      # Education category: keep only ads that name one of the user's keywords
+    if "kw" in x:      # extra category (Education, Family & Consumer Sciences ...): must name a keyword
         head_text = (x["title"] + " " + x["text"]).lower()
-        if not any(k.lower() in head_text for k in sc.get("education_keywords", [])):
+        if not any(k.lower() in head_text for k in x["kw"]):
             return False, "field"
     board = x["source"] in RSS_SITES or x["source"] == "APSIA" or x.get("alert")
     generic = board and re.search(r"faculty|professor", x["title"], re.I)
@@ -368,9 +399,7 @@ def main():
     sources = [("JOE", joe_postings), ("EJM", ejm_postings),
                ("CHE", lambda: rss_postings("CHE")), ("IHE", lambda: rss_postings("IHE")),
                ("IMF", imf_postings), ("WB", wb_postings), ("APSIA", apsia_postings)]
-    if sc.get("education_keywords"):
-        sources += [("CHE education", lambda: rss_postings("CHE", edu=True)),
-                    ("IHE education", lambda: rss_postings("IHE", edu=True))]
+    sources += extra_feeds(sc)
     for name, fn in sources:
         try:
             posts += fn()
@@ -384,6 +413,14 @@ def main():
             posts += got
         except (Exception, SystemExit) as e:
             errors.append(f"alert mail: {e}")
+
+    # an ad can sit in several categories of one board (Economics and Family & Consumer Sciences):
+    # judge it once, from the first feed read (Economics), so the keyword rule of an extra
+    # category never drops it and marks it seen
+    first = {}
+    for x in posts:
+        first.setdefault(x["id"], x)
+    posts = list(first.values())
 
     stats, new, dropped = {}, [], set()
     for x in posts:
