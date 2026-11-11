@@ -213,6 +213,14 @@ def restore_dropdowns(wb, writers):
     from openpyxl.utils import get_column_letter as L
     from openpyxl.worksheet.datavalidation import DataValidation
     tr, li = wb["Tracker"], wb["Lists"]
+    for c in range(1, li.max_column + 1):      # older trackers: add options introduced later
+        extra = {"Yes/No": ["Waiting", "Me"], "Letter": ["Me"]}.get(li.cell(row=3, column=c).value, [])
+        vals = [li.cell(row=r, column=c).value for r in range(4, 31)]
+        for opt in extra:
+            if opt not in vals:
+                r = 4 + max((i + 1 for i, v in enumerate(vals) if v not in (None, "")), default=0)
+                li.cell(row=r, column=c, value=opt)
+                vals[r - 4] = opt
     have = {str(c) for v in tr.data_validations.dataValidation for c in v.sqref.ranges}
     lists = {li.cell(row=3, column=c).value: L(c) for c in range(1, li.max_column + 1) if li.cell(row=3, column=c).value}
     H = {tr.cell(row=4, column=c).value: L(c) for c in range(1, tr.max_column + 1) if tr.cell(row=4, column=c).value}

@@ -225,8 +225,12 @@ def apply_one(cfg, tracker, updates):
                 st.value = "Submitted"
             done.append(f"{emp}: submitted {u['submitted'][:10]}")
         if u.get("writer") in cfg["letter_writers"] and u["writer"] in H:
-            ws.cell(row=r, column=H[u["writer"]]).value = "Received"
-            done.append(f"{emp}: {u['writer']} letter received")
+            wc = ws.cell(row=r, column=H[u["writer"]])
+            if str(wc.value or "").strip() == "Me":     # you send this letter yourself: keep it
+                done.append(f"{emp}: {u['writer']} letter received (kept Me)")
+            else:
+                wc.value = "Received"
+                done.append(f"{emp}: {u['writer']} letter received")
     restore_dropdowns(wb, cfg["letter_writers"])
     wb.save(tracker)
     reopen_in_excel(tracker, was_open)

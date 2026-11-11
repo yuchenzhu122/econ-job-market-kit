@@ -31,8 +31,10 @@ Tracker layout (built by `scripts/build_tracker.py`): sheet `Tracker`, headers i
 data from row 5. Columns: Track, Employer, Position, Type, Field, Apply Via, Link, Deadline,
 Letters Due, Days Left (formula), Status, Still Need, Cover Letter, Letters?, one column per letter
 writer, Notes. Dropdown values come from the `Lists` sheet; only write values listed there.
-The writer columns hold "Received" and are filled only by the mail check (econ-mail-check) when
-a confirmation email says that writer's letter arrived; never fill or change them here.
+The writer columns hold "Received" (filled by the mail check, econ-mail-check, when a
+confirmation email says that writer's letter arrived) or "Me" (set by the user: they send that
+writer's letter themselves, e.g. through Interfolio; it shows as Me on the writers' list); never
+fill or change them here.
 
 ## Steps
 
@@ -121,7 +123,8 @@ and, if `letter_share_gsheet` is set, to that Google Sheet, which the writers ed
 - From the tracker, rewritten on every refresh: #, Employer, Position, Type, Field, Letters To,
   Link, Deadline, Status, I Applied On, Letters Due (from the tracker; blank until known). To change these, change the tracker, not the sheet.
 - Filled by hand, read back and kept on every refresh (matched by Link, else Employer +
-  Position): one status column per writer (Sent / Waiting, filled by the writers), then
+  Position): one status column per writer (Sent / Waiting filled by the writers; Received or Me also
+  come from the tracker's writer columns), then
   "<user's first name> Comments" and "<writer> Comments" for each writer. Never write into these
   columns, and never edit the Google Sheet directly.
 

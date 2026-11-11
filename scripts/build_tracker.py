@@ -63,7 +63,7 @@ if IND:
         "Status": ["Not started", "In progress", "Submitted", "OA / Case", "Interview", "Final round", "Offer",
                    "Rejected", "Withdrawn"],
         "Yes/No": ["Yes", "No", "Waiting", "Me"],
-        "Letter": ["Received"],
+        "Letter": ["Received", "Me"],
         "Cover Letter": ["To write", "Drafted", "Final", "Not needed"],
         "Source": ["LinkedIn", "Indeed", "NABE", "Company site", "JOE", "Referral", "Recruiter", "Handshake", "Other"],
         "Visa": ["Sponsors", "No sponsorship", "Not stated", "OPT only"],
@@ -83,7 +83,7 @@ else:
     "Status": ["Not started", "In progress", "Submitted", "Interview", "Flyout", "Offer",
                "Rejected", "Withdrawn"],
     "Yes/No": ["Yes", "No", "Waiting", "Me"],
-    "Letter": ["Received"],
+    "Letter": ["Received", "Me"],
     "Cover Letter": ["To write", "Drafted", "Final", "Not needed"],
   }
   DONE = ["Submitted", "Interview", "Flyout", "Offer", "Rejected", "Withdrawn"]
@@ -97,7 +97,7 @@ RANGE = {n: f"Lists!${L(c)}$4:${L(c)}$30" for c, n in enumerate(lists, start=1)}
 
 # ---------------- Tracker
 tr = wb.create_sheet("Tracker", 0)
-WRITER_COLS = [(w, 12, "letter", "Received once this writer's letter has arrived. Set it yourself, or let the optional mail check fill it.")
+WRITER_COLS = [(w, 12, "letter", "Received once this writer's letter has arrived (set it yourself, or let the optional mail check fill it). Me = you send this writer's letter yourself, e.g. through Interfolio.")
                for w in WRITERS]
 LETTERS_TO_NOTE = ("How writers send their letter, from the ad (also on the writers' list): e.g. "
                    "'Interfolio: the system emails you a request' or 'Email to recruiting@firm.com'.")
@@ -246,6 +246,7 @@ for val, f1, c1 in [("Submitted", "C6EFCE", "006100"), ("Interview", "BDD7EE", "
 if WRITERS:
     wf, wl = C[WRITERS[0]], C[WRITERS[-1]]
     cfr(tr, f"{wf}{FIRST}:{wl}{LAST}", f'{wf}{FIRST}="Received"', "C6EFCE", "006100")
+    cfr(tr, f"{wf}{FIRST}:{wl}{LAST}", f'{wf}{FIRST}="Me"', "E4DFEC", "5B3F86")
 clk = f"${C['Cover Letter']}{FIRST}"; clr = f"{C['Cover Letter']}{FIRST}:{C['Cover Letter']}{LAST}"
 cfr(tr, clr, f'{clk}="To write"', "F8CBAD", "9C0006")
 cfr(tr, clr, f'{clk}="Drafted"', "FFEB9C", "9C5700")
@@ -348,7 +349,7 @@ steps = [
     ("1  Find a job", "Fastest: paste just the posting URL into the Link column, then ask Claude '补全追踪表' (fill the tracker) — it reads each link and fills the rest. Or fill the row yourself: Track, Employer, Position, Apply Via, Link, Deadline, Status, Letters?."),
     ("2  Missing stuff", "Type it in 'Still Need' (e.g. 'teaching evals'). Clear it when ready."),
     ("   Cover letter", "Ask Claude: 'write the cover letter for <Employer>'. It drafts a tailored letter into 09_Cover_Letters and sets the Cover Letter column to Drafted."),
-    ("3  Letters", "Set Letters? = Yes. When you submit, the application system invites all your writers; they mark Sent / Waiting on the shared Letter Requests list. Under their names here, pick Received once their letter has arrived (or let the optional mail check do it from confirmation emails)."),
+    ("3  Letters", "Set Letters? = Yes. When you submit, the application system invites all your writers; they mark Sent / Waiting on the shared Letter Requests list. Under their names here, pick Received once their letter has arrived (or let the optional mail check do it from confirmation emails), or Me if you send that letter yourself (e.g. through Interfolio)."),
     ("4  Submitted", "Change Status to Submitted and type the date in Submitted, then click ▶ Update Tracker to refresh the writers' list. The countdown disappears. (Optional: the mail check does this from confirmation emails.)"),
     ("Watch", "Days Left turns yellow at 14 days and red at 7 days."),
     ("Share", "This tracker is private. Writers get only the Letter Requests list (Google Sheet, Excel backup) made by export_letter_list.py; it refreshes after every update."),

@@ -13,14 +13,15 @@ request email of an academic system in Apply Via (Interfolio, JOE, EJM, AJO), el
 Letters Due comes from the tracker's Letters Due column (blank until known); Deadline is the
 application deadline.
 
-After those come the hand-filled columns: each writer's status (Sent / Waiting), then the comments,
+After those come the hand-filled columns: each writer's status (Sent / Waiting / Received, or Me =
+you send that letter yourself, e.g. through Interfolio), then the comments,
 "<your first name> Comments" and "<writer> Comments" for each writer, filled in by hand in the
 shared Google Sheet. Each refresh reads
 these cells back first and keeps them, matching positions by link (or employer and position; a link
 that several tracker rows share is not used); without a Google Sheet they are kept from the previous
 Excel file. Entries for a position that leaves the list (e.g. Letters? set to No) are kept aside in
 letter_share_state.json and come back if it returns. (The tracker's own writer
-columns are separate: the mail check marks Received there.)
+columns are separate: the mail check marks Received there; Me there shows as Me on the list.)
 Optional config["letter_share_auto"]: "received_via" ({system: [writers]}) shows those writers as
 Received on rows whose Letters To or Apply Via names the system (their letter already sits there);
 "email_comment" (true) copies Letters To into your Comments on rows where it starts with "Email to"
@@ -244,8 +245,11 @@ def _tracker_rows(cfg, src, hand, prev, kind="academic", shared=()):
         link = get("Link") if str(get("Link") or "").strip() not in shared else None
         got = dict(next((prev[k] for k in row_keys(link, emp, get("Position")) if k in prev), {}))
         for w in cfg["letter_writers"]:       # the mail check confirmed this letter: show it to everyone
-            if w in hdr and str(get(w) or "").strip() in ("Received", "Uploaded"):
+            v = str(get(w) or "").strip() if w in hdr else ""
+            if v in ("Received", "Uploaded"):
                 got[w] = "Received"
+            elif v == "Me":                   # you send this letter yourself (e.g. through Interfolio)
+                got[w] = "Me"
         auto = cfg.get("letter_share_auto") or {}
         via = f"{letters_to} {get('Apply Via') if 'Apply Via' in hdr else ''}".lower()
         for system, writers in (auto.get("received_via") or {}).items():
@@ -303,6 +307,7 @@ def _note(cfg, title):
                 f"'I Applied On' filled), the application system sends each of you the upload request. "
                 f"Letters Due is when your letter should be in. "
                 f"Please mark your own column Sent / Waiting; it changes to Received when the system confirms your letter. "
+                f"Me means I send your letter myself (e.g. through Interfolio), so there is nothing to do. "
                 f"Comments are welcome in your Comments column; everything else is locked. Last updated "
                 f"{dt.date.today().strftime('%B %-d, %Y')}. Thank you for your support!")
     return ((cfg.get("letter_share_archive") or {}).get("note") or

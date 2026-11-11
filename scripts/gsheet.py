@@ -3,7 +3,7 @@
 Needs `pip3 install gspread`, a Google service-account JSON key at config["google_credentials"],
 and a Google Sheet (config["letter_share_gsheet"], its URL or id) shared with the service
 account's client_email as Editor. Share the sheet with your writers as Editor too, so they can
-fill in their status (Sent / Waiting) and Comments columns. What is entered in the hand-filled
+fill in their status (Sent / Waiting; Me = you send it yourself) and Comments columns. What is entered in the hand-filled
 columns (yours and theirs) is read back and kept on every refresh; the script never writes to
 them. The columns filled from the tracker and the header rows are protected, so only you (the
 owner) and the script can change them. Sharing settings and any protections you add yourself
@@ -14,7 +14,9 @@ import os
 import re
 
 # Received is filled automatically when the mail check finds the system's confirmation
-WRITER_CHOICES = [("Waiting", "FFEB9C", "9C5700"), ("Sent", "C6EFCE", "006100"), ("Received", "BDD7EE", "1F3864")]
+# Me = you send this letter yourself (e.g. through Interfolio); set in the tracker or here
+WRITER_CHOICES = [("Waiting", "FFEB9C", "9C5700"), ("Sent", "C6EFCE", "006100"), ("Received", "BDD7EE", "1F3864"),
+                  ("Me", "E4DFEC", "5B3F86")]
 LOCK_TRACKER = "Filled from the tracker (econ-job-market-kit)"
 LOCK_HEADERS = "Column headers (econ-job-market-kit)"
 HEADER_ROW = 3          # 1-based row of the column headers in the Google Sheet; positions start below it
