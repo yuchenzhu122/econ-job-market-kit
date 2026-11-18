@@ -88,6 +88,10 @@ letter PDF, form_answers.md) and `Job_Description.txt`, the saved posting;
    `Job_Description.txt` is in the job's folder): Resume = Drafted, Cover Letter, Form Answers; Notes += "Materials
    <date>". After the user says it is submitted: Status = Submitted, Submitted = date. If
    Letters? = Yes or Me, run `python3 S/export_letter_list.py` so the writers see it.
+   **Archive** (when the user asks to archive submitted jobs, e.g. "提交的归档"):
+   `python3 S/archive_submitted.py --dry-run`, then without `--dry-run`. It moves the folders of
+   Submitted (or later) rows, academic and industry, into `_Submitted/`; for rows it lists as
+   having no folder, find the folder by hand and pass it with `--map` (never guess).
 8. **Report** in the user's language: verdict, what was tailored (objective and skills lines
    quoted), file paths, anything the posting needs that the materials do not cover truthfully.
 

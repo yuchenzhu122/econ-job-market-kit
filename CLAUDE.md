@@ -12,6 +12,8 @@ Toolkit for the economics job market (academic and industry), driven by Claude C
   `09_Cover_Letters/`, uploadable copies of masters in folders the user chose).
 - `industry.dir`: industry applications (tracker in `08_Applications/`, one folder per job with
   only uploadable files inside `industry.jobs_dir` if set, `_build/` for tailored sources).
+- `_Submitted/` inside the letter and job folders: materials of submitted applications, moved there by
+  `scripts/archive_submitted.py` when the user asks to archive ("提交的归档").
 - `letter_share_file` / `letter_share_gsheet`: the writers' list, fed by both trackers.
 
 ## Generic skills, personal versions

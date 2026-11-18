@@ -135,6 +135,8 @@ shared paragraph reworded for the ad) are new for each letter.
    later) letter is never rebuilt or edited; copy the old .tex and .pdf aside first otherwise.
    Cover Letter = `Drafted`; remove "cover letter" from Still Need; append
    `CL: <file name>` to Notes. Save with openpyxl normally (never `data_only=True`).
+   Letter folders of employers whose rows are all Submitted (or later) are moved to
+   `<cover_letter_dir>/_Submitted/` by `scripts/archive_submitted.py` when the user asks to archive.
 7. **Refresh the shared letter list**: `python3 <repo>/scripts/export_letter_list.py` (also updates the
    Google Sheet when `letter_share_gsheet` is set).
 8. **Report** in the user's language: the requirement map (short table: requirement →

@@ -57,11 +57,17 @@ def industry_path(cfg, rel=""):
     return os.path.join(ind["dir"], rel)
 
 
+ARCHIVE = "_Submitted"   # archive_submitted.py moves the folders of submitted applications here
+
+
 def job_dir(cfg, employer, role):
     """Folder for one industry job's uploadable files: <industry.dir>/<industry.jobs_dir>/<Employer> - <Role>
-    (jobs_dir is optional; without it the job folders sit directly in industry.dir)."""
+    (jobs_dir is optional; without it the job folders sit directly in industry.dir). A job already
+    archived to <jobs_dir>/_Submitted/ is found there."""
     name = re.sub(r'[/\\:*?"<>|]+', "-", f"{employer} - {role}").strip()
-    return industry_path(cfg, os.path.join((cfg.get("industry") or {}).get("jobs_dir", ""), name))
+    base = industry_path(cfg, (cfg.get("industry") or {}).get("jobs_dir", ""))
+    path, done = os.path.join(base, name), os.path.join(base, ARCHIVE, name)
+    return done if not os.path.isdir(path) and os.path.isdir(done) else path
 
 
 def tracker_path(cfg, kind="academic"):
