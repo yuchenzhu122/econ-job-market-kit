@@ -158,14 +158,15 @@ def boards(m):
     return m.get("boards") or BOARDS
 
 
-def alert_messages(m, seen):
-    """Raw MIME source of recent messages from the job boards' alert senders, via the Mail app."""
-    from mail_scan import headers, mailboxes, osa
+def alert_messages(m, seen, last_run=None):
+    """Raw MIME source of recent messages from the job boards' alert senders, via the Mail app.
+    Looks back "days", or to the last mail scan (last_run) if that was longer ago."""
+    from mail_scan import headers, mailboxes, osa, window
     senders = [(s.lower(), b) for b in boards(m) for s in b["senders"]]
     out = []
     for box in mailboxes(m):
         try:
-            hs = headers(m["account"], box, m.get("days", 7))
+            hs = headers(m["account"], box, window(m.get("days", 7), last_run))
         except SystemExit as e:
             print(f"skipped mailbox {box}: {e}")
             continue
@@ -367,8 +368,9 @@ def main():
     mail_checked = []
     if m.get("account") and not m["account"].startswith("<") and "--no-mail" not in sys.argv:
         try:
-            msgs = alert_messages(m, set(state.get("mail_seen", [])))
+            msgs = alert_messages(m, set(state.get("mail_seen", [])), state.get("mail_last_run"))
             mail_checked = [x["id"] for x in msgs]
+            state["mail_last_run"] = dt.date.today().isoformat()   # only when the mail was read
             for msg in msgs:
                 posts += alert_jobs(msg)
         except SystemExit as e:

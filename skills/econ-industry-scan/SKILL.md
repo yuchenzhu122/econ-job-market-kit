@@ -42,7 +42,8 @@ Write `industry_eval.json` with the Write tool; no ad-hoc scripts.
    job-alert emails of the boards in `alert_mail.boards` (LinkedIn, Indeed); company career pages in `companies` are
    read only when `scan_companies` is true (or with `--companies`). It keeps titles matching a
    category (alert postings: only the exclusions apply, since the user's alert already filtered
-   them), drops excluded titles and anything already seen or in either tracker. If the scan finds
+   them), drops excluded titles and anything already seen or in either tracker. Alert emails already read
+   are skipped; it looks back `alert_mail.days`, or to the last mail scan if that was longer ago. If the scan finds
    0 alert emails although the user set alerts up, check the sender of one alert in Mail and add
    it to that board's `senders`.
    Indeed's plain-text alerts carry only opaque tracking links (no job key): those postings come

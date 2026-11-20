@@ -21,8 +21,10 @@ S = `<repo>/scripts`. Settings: `config.json` → `mail` (account, mailboxes suc
 ## Commands (use only these, with absolute paths and no `cd`)
 
 - `python3 S/mail_scan.py fetch`: reads recent mail through the signed-in Mail app and writes
-  `mail_new.json` (only emails that look like application-system or letter notifications are
-  opened; `skip_senders`, such as the user's own university domain, are never opened).
+  `mail_new.json`. It looks back `days`, or to the last check if that was longer ago (up to 120
+  days), and skips emails already handled (ids in `mail_state.json`).
+  Only emails that look like application-system or letter notifications are opened;
+  `skip_senders`, such as the user's own university domain, are never opened.
 - `python3 S/mail_scan.py show`: prints the tracker rows and the candidate emails.
 - `python3 S/mail_scan.py apply <updates.json>`: writes updates, marks the emails as handled,
   and refreshes the shared letter list. Run it even with an empty list `[]` so the same emails are

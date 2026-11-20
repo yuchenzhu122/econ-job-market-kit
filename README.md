@@ -85,7 +85,8 @@ In `config.json` set:
 - `profile` and `scan`: fields, what you want in order of priority, work authorization, filters
   (academic);
 - `industry`: its folder, the directions and keywords, the job-alert mail account (industry);
-- `mail` (optional): the Mail account and mailboxes for the mail check, how many days back, and
+- `mail` (optional): the Mail account and mailboxes for the mail check, how many days back
+  (`days`; if the last check was longer ago, it reads back to that check, so nothing is missed), and
   `skip_senders`. Delete the block if you would rather type Submitted dates yourself.
 
 Then say "set up My Materials" (建立 My Materials) in Claude Code: it finds your existing CV,

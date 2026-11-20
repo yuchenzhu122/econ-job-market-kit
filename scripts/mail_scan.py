@@ -88,7 +88,21 @@ return out''')
         if len(f) == 5:
             rows.append({"idx": int(f[0]), "id": f[1], "date": f[2], "sender": f[3], "subject": f[4],
                          "mailbox": mailbox})
+    if len(rows) >= cap:
+        print(f"note: {account} / {mailbox}: stopped at the newest {cap} messages before reaching {int(days)} days back")
     return rows
+
+
+def window(days, last_run, cap=120):
+    """Days to look back: the configured "days", or longer when the last check was further back
+    (plus one day of overlap), so mail that arrived while no check ran is not missed. Already-seen
+    ids are skipped anyway, so the overlap costs nothing. Capped at `cap` days."""
+    days = int(days)
+    try:
+        gap = (dt.date.today() - dt.date.fromisoformat(last_run)).days + 1
+    except (TypeError, ValueError):
+        return days
+    return min(max(days, gap), max(days, cap))
 
 
 def accounts(m):
@@ -154,12 +168,14 @@ def fetch(cfg):
     tracker, new_path, state_path = paths(cfg)
     state = json.load(open(state_path)) if os.path.exists(state_path) else {"seen": []}
     seen = set(state["seen"])
-    hs, cand = [], []
+    hs, cand, spans = [], [], set()
     for acct, a in accounts(m):
         got = []
         for box in mailboxes(a):
             try:
-                got += [{**h, "account": acct} for h in headers(acct, box, a.get("days", 7)) if h["id"] not in seen]
+                span = window(a.get("days", 7), state.get("last_run"))
+                spans.add(span)
+                got += [{**h, "account": acct} for h in headers(acct, box, span) if h["id"] not in seen]
             except SystemExit as e:          # e.g. a Clutter folder that this account does not have
                 print(f"skipped mailbox {acct} / {box}: {e}")
         skip = [x.lower() for x in a.get("skip_senders", [])]
@@ -172,7 +188,9 @@ def fetch(cfg):
             "messages": cand, "tracker": [t for k, p in trackers(cfg) for t in tracker_rows(p, k)]}
     json.dump(data, open(new_path, "w"), indent=1, ensure_ascii=False)
     where = "; ".join(f"{acct}: {', '.join(mailboxes(a))}" for acct, a in accounts(m))
-    print(f"{len(hs)} new emails in the last {m.get('days', 7)} days ({where}), {len(cand)} look application-related "
+    span = "/".join(str(x) for x in sorted(spans)) or m.get("days", 7)
+    since = f", since the last check on {state['last_run']}" if state.get("last_run") else ""
+    print(f"{len(hs)} new emails in the last {span} days{since} ({where}), {len(cand)} look application-related "
           f"-> {new_path}")
 
 
@@ -190,6 +208,9 @@ def show(cfg):
 
 def apply(cfg, upd_path):
     _, new_path, state_path = paths(cfg)
+    if os.path.exists(new_path) and os.path.getmtime(upd_path) < os.path.getmtime(new_path):
+        # an updates file left from an earlier check: its row numbers may point at other rows now
+        raise SystemExit(f"{upd_path} is older than the last fetch; write it again for this check.")
     updates = json.load(open(upd_path))
     done = []
     for kind, tracker in trackers(cfg):
