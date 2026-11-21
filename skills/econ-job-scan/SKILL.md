@@ -32,7 +32,7 @@ Use the absolute path, without `cd` (S = `<repo>/scripts`):
 - `python3 S/scan_postings.py text <n> [<n> ...]` (full ad text, location, deadline and visa
   sentences for candidates by number)
 - `python3 S/leads.py add <scan_eval.json>`, `python3 S/leads.py promote`
-- `python3 S/leads.py add --industry <industry_from_joe.json>` (industry firms found on JOE / EJM, and copies of policy jobs; see step 4)
+- `python3 S/leads.py add --industry <industry_from_joe.json>` (industry firms found on JOE / EJM; see step 4)
 
 Write `scan_eval.json` with the Write tool. Do not write ad-hoc Python, `jq`, `sed` or
 heredoc commands to read or reshape the JSON files: each one needs the user to approve it
@@ -121,9 +121,9 @@ by hand. Use WebFetch only for High/Medium ads whose text is too short to judge.
    Finance, and run `leads.py add --industry` on it (build the tracker first with
    `build_tracker.py --industry` if it does not exist). These postings usually want letters.
    If `industry.dir` is not set, Skip them as before. Government / Policy jobs go to
-   `scan_eval.json` (the academic Leads) and, when `industry.dir` is set, are also copied to
-   the industry Leads: after the academic `leads.py add`, run `leads.py add --industry` on the
-   same postings (with `category`), copying Fit, Why and Flags. The scan passes every JOE and EJM
+   `scan_eval.json` (the academic Leads) only. Each job appears once across both trackers:
+   `leads.py add` refuses a job already in either tracker and says where it is. The user's
+   personal version may route industry firms found here to the academic Leads instead. The scan passes every JOE and EJM
    nonacademic posting through without rank or field rules, so internships, senior roles and RA
    jobs reach you too: write each one, Skip with its reason, so none is missing from Leads.
 5. `python3 <repo>/scripts/leads.py add <path to scan_eval.json>`. If the tracker is open in Excel, the

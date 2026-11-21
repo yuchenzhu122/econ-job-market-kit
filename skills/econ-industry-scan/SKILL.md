@@ -76,12 +76,10 @@ Write `industry_eval.json` with the Write tool; no ad-hoc scripts.
    config categories; `type` = Consulting / Tech / Finance / Think tank / Research / Government /
    Other; `why` = one sentence tying the job to the user's work; `flags` = visa wording first,
    then level, location, anything unusual. Dates absolute.
-5. `leads.py add --industry <file>`. It checks every tracker: a job already in the academic
-   tracker is not added (reported as skipped); one only in academic Leads is added with a flag.
-   Jobs the academic scan found first (Source JOE / EJM / IMF / WB in these Leads) win: the same
-   job from LinkedIn, Indeed or NABE is written as a grey Skip with the reason ("Already in
-   industry Leads row N (from JOE)"); keep it in `industry_eval.json` so it is marked seen.
-   Report skipped duplicates.
+5. `leads.py add --industry <file>`. It checks every tracker: each job appears once, so a job
+   already in either tracker (Tracker or Leads, academic or industry) is not written again and
+   is reported as skipped with where it already is. Keep such jobs in `industry_eval.json`
+   anyway. Report skipped duplicates.
 6. Report in the user's language: fetched / new / High / Medium / Low / skipped (and why), the
    High ones (employer, title, category, location, visa flag), source errors.
 

@@ -25,7 +25,7 @@ Rule-based pre-filter (settings in config.json "scan"): section / position type,
 (drops senior-only and postdoc/visiting), field (JEL prefixes, categories, keywords),
 deadline not passed, not already seen, not already in the tracker. JOE and EJM nonacademic
 postings skip the section, rank and field rules: all of them reach Leads, Skip included
-(industry firms go to the industry Leads, policy jobs to the academic Leads plus a copy there). What survives is
+(industry firms to the industry Leads, policy jobs to the academic Leads; each job once). What survives is
 written to scan_new.json for Claude to read in full and judge fit (see skills/econ-job-scan).
 Only postings the rules drop are remembered as seen here; candidates stay new until Claude has
 judged them (leads.py add writes every judged posting, Skip included, to Leads and marks it seen),

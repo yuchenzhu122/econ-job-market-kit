@@ -6,10 +6,8 @@
 Add --industry to work on the industry tracker instead of the academic one.
 
 Before a posting is written to Leads (or promoted), every tracker is checked for the same job (same
-link, or same employer and a near-identical title). A job already in a Tracker sheet is not added
-again; one only in the other tracker's Leads is added with a flag. Jobs the academic scan found
-(JOE, EJM, IMF, WB) come first: when an industry posting from another source (LinkedIn, Indeed,
-NABE) matches one of them in the industry Leads, it is written as Skip with the reason.
+link, or same employer and a near-identical title). Each job appears once: a job already in either
+tracker (Tracker or Leads sheet) is not written again, and the script names where it already is.
 
 evaluated.json is a list of objects with keys:
   id, url, source, employer, position, track (industry: category), type, location, deadline (YYYY-MM-DD or ""),
@@ -222,27 +220,10 @@ def add(cfg, path, items, kind="academic"):
         hits = find_existing(index, x.get("url"), x.get("employer"), x.get("position"))
         for u in (x.get("also_at") or []):       # the same ad under another link (JOE often lists one job twice)
             hits += [e for e in find_existing(index, u, None, None) if e not in hits]
-        mine = [e for e in hits if e["kind"] == kind]
-        tracked = [e for e in hits if e["kind"] != kind and e["sheet"] == "Tracker"]
-        first_found = [e for e in mine if e["sheet"] == "Leads" and e["source"] in ACADEMIC_SOURCES]
-        if (kind == "industry" and first_found and not tracked and len(first_found) == len(mine)
-                and x.get("source") not in ACADEMIC_SOURCES):
-            # the academic scan found it first: this copy from another board is kept as a grey Skip
-            x["fit"], x["fit_reason"] = "Skip", "Found first by the academic scan"
-            x["why"] = (f"Already in {where(first_found[0])} (from {first_found[0]['source']}); follow it there. "
-                        + (x.get("why") or "")).strip()
-            keep.append(x)
-            continue
-        # same job already in this tracker (same link, or same employer and title), or in the other Tracker
-        if mine or tracked:
+        if hits:     # one row per job: already in this tracker or the other one (Tracker or Leads)
             skipped.append(f"{x.get('employer')} | {x.get('position')}: already in "
-                           + ", ".join(where(e) for e in (tracked or mine)))
+                           + ", ".join(where(e) for e in hits))
             continue
-        other = [e for e in hits if e["kind"] != kind]
-        if other:
-            fl = x.get("flags") or ""
-            fl = "; ".join(fl) if isinstance(fl, list) else fl
-            x["flags"] = "possibly the same job as " + ", ".join(where(e) for e in other) + ("; " + fl if fl else "")
         keep.append(x)
     items = keep
     first = cfg.get("scan", {}).get("priority_types", [])
@@ -350,7 +331,6 @@ def ad_texts(cfg, kind="academic"):
 IND_PLATFORMS = [("myworkdayjobs", "Workday"), ("greenhouse", "Greenhouse"), ("lever.co", "Lever"),
                  ("ashbyhq", "Ashby"), ("icims", "iCIMS"), ("taleo", "Taleo"), ("linkedin.com", "LinkedIn Easy Apply"),
                  ("indeed.", "Indeed")]
-ACADEMIC_SOURCES = ("JOE", "EJM", "IMF", "WB")     # boards the academic scan reads
 SOURCES = {"LI": "LinkedIn", "IND": "Indeed", "NABE": "NABE", "JOE": "JOE"}
 
 
