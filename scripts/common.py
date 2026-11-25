@@ -246,6 +246,48 @@ def restore_dropdowns(wb, writers):
         v = DataValidation(type="list", formula1=f"=Lists!${col}$4:${col}$30", allow_blank=True)
         tr.add_data_validation(v)
         v.add(rng)
+    for name in ("Tracker", "Leads"):
+        if name in wb.sheetnames:
+            tidy_conditional_formats(wb[name])
+
+
+def tidy_conditional_formats(ws, first=5):
+    """Excel splits a color rule into pieces when rows are cut, moved or deleted (e.g. "I5 I7:I15 I17:I113"),
+    and the rows in the gaps lose their colors. Join every rule on the data rows back into one range per
+    column span, from `first` to the last row it covered (or the sheet's last row), shifting each
+    formula to the new top-left cell, and drop rules that end up duplicated."""
+    from openpyxl.formatting.formatting import ConditionalFormattingList
+    from openpyxl.formula.translate import Translator
+    from openpyxl.utils import get_column_letter as L
+    keep, groups = [], {}
+    for cf in ws.conditional_formatting:
+        rngs = list(cf.sqref.ranges)
+        if not rngs or min(r.min_row for r in rngs) < first:
+            keep.append(cf)
+            continue
+        top = min(rngs, key=lambda r: (r.min_row, r.min_col))
+        span = (min(r.min_col for r in rngs), max(r.max_col for r in rngs))
+        g = groups.setdefault(span, {"end": 0, "rules": [], "keys": set()})
+        g["end"] = max(g["end"], max(r.max_row for r in rngs))
+        origin, dest = f"{L(top.min_col)}{top.min_row}", f"{L(span[0])}{first}"
+        for rule in cf.rules:
+            if origin != dest and rule.formula:
+                rule.formula = [Translator("=" + f, origin=origin).translate_formula(dest)[1:] for f in rule.formula]
+            key = (rule.type, rule.operator, tuple(rule.formula or ()), repr(rule.dxf))
+            if key not in g["keys"]:
+                g["keys"].add(key)
+                g["rules"].append(rule)
+    new, prio = ConditionalFormattingList(), 1
+    for cf in keep:
+        for rule in cf.rules:
+            rule.priority, prio = prio, prio + 1
+            new.add(str(cf.sqref), rule)
+    for (c1, c2), g in groups.items():
+        end = max(g["end"], ws.max_row)
+        for rule in g["rules"]:
+            rule.priority, prio = prio, prio + 1
+            new.add(f"{L(c1)}{first}:{L(c2)}{end}", rule)
+    ws.conditional_formatting = new
 
 
 def excel_open_names():

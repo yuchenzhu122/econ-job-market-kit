@@ -373,6 +373,28 @@ def sync_added(lead, tr):
     return n
 
 
+def style_like_neighbors(tr, r):
+    """Give Tracker row r the borders and alignment of an existing data row, and a row height that fits
+    its longest wrapped text: the sheet's heights are multiples of 14 pt (one line each), and existing rows
+    hold about 0.8 lines per column width of text; capped at 10 lines like most rows."""
+    import math
+    first = 5
+    tmpl = next((t for t in range(first, tr.max_row + 1)
+                 if t != r and tr.cell(row=t, column=2).value and tr.cell(row=t, column=2).border.left.style), None)
+    lines = 2
+    for c in range(1, tr.max_column + 1):
+        cell = tr.cell(row=r, column=c)
+        if tmpl:
+            src = tr.cell(row=tmpl, column=c)
+            cell.border = copy(src.border)
+            cell.alignment = copy(src.alignment)
+        v = cell.value
+        if isinstance(v, str) and v and not v.startswith("="):
+            width = tr.column_dimensions[L(c)].width or 10
+            lines = max(lines, math.ceil(0.8 * len(v) / width))
+    tr.row_dimensions[r].height = 14 * min(lines, 10)
+
+
 def promote(cfg, path, kind="academic"):
     index = existing_index(cfg)
     wb = load_workbook(path)
@@ -401,8 +423,9 @@ def promote(cfg, path, kind="academic"):
             print(f"not promoted: {g(3)} | {g(4)} is already in {where(other[0])}")
             continue
         text = texts.get(g(12), "")
-        if kind == "industry":
+        if kind == "industry" or str(g(5) or "") == "Industry":
             # most industry jobs do not ask for letters; Yes only if the ad mentions recommendation letters
+            # (also for Track = Industry rows in the academic tracker: "References are not required" is not a yes)
             letters = "Yes" if re.search(r"letters? of (recommendation|reference)|recommendation letter|reference letter|"
                                          r"推荐信", text + " " + str(g(10) or ""), re.I) else "No"
         else:
@@ -440,6 +463,7 @@ def promote(cfg, path, kind="academic"):
         if g(12):
             tr.cell(row=nxt, column=H["Link"]).hyperlink = g(12)
             tr.cell(row=nxt, column=H["Link"]).font = Font(name=FONT, size=10, color="0563C1", underline="single")
+        style_like_neighbors(tr, nxt)
         lead.cell(row=r, column=13, value="Added")
         moved.append(g(3))
         nxt += 1
