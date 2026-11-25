@@ -257,20 +257,46 @@ def excel_open_names():
     return r.stdout
 
 
+def _excel_workbooks():
+    """[(Excel's own full name, real path)] for the workbooks Excel has open; [] if Excel is not running."""
+    import subprocess
+    if subprocess.run(["pgrep", "-x", "Microsoft Excel"], capture_output=True).returncode != 0:
+        return []
+    r = subprocess.run(["osascript", "-e", "set AppleScript's text item delimiters to linefeed",
+                        "-e", 'tell application "Microsoft Excel" to get (full name of workbooks) as text'],
+                       capture_output=True, text=True)
+    out = []
+    for raw in r.stdout.splitlines():
+        p = raw.strip()
+        if not p:
+            continue
+        if not p.startswith("/") and ":" in p:      # old-style "Macintosh HD:Users:..." path
+            p = "/" + "/".join(p.split(":")[1:])
+        out.append((raw.strip(), os.path.realpath(p)))
+    return out
+
+
 def close_in_excel(path):
-    """If Excel has the workbook open, save and close it. Returns True if it was open (reopen later
-    with reopen_in_excel). Asks Excel directly; the ~$ lock file is unreliable."""
+    """If Excel has this workbook open, save and close it. Returns True if it was open (reopen later
+    with reopen_in_excel). Asks Excel directly; the ~$ lock file is unreliable. Matches by full path,
+    so a copy with the same file name (a backup, a test folder) is never closed in its place."""
     import subprocess, time
-    name = os.path.basename(path)
-    was_open = name in excel_open_names()
+    name, real = os.path.basename(path), os.path.realpath(path)
+    mine = [raw for raw, p in _excel_workbooks() if p == real]
+    was_open = bool(mine)
     if was_open:
-        r = subprocess.run(["osascript", "-e", f'tell application "Microsoft Excel" to close workbook "{name}" saving yes'],
-                           capture_output=True, text=True)
+        esc = mine[0].replace("\\", "\\\\").replace('"', '\\"')
+        script = ('tell application "Microsoft Excel"\n'
+                  '  repeat with w in (get workbooks)\n'
+                  f'    if (full name of w) is "{esc}" then close w saving yes\n'
+                  '  end repeat\n'
+                  'end tell')
+        r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
         if r.returncode != 0:
             raise SystemExit(f"Could not ask Excel to save and close the tracker ({r.stderr.strip()}). "
                              "Save and close it yourself, then run this again.")
         for _ in range(40):
-            if name not in excel_open_names():
+            if real not in [p for _, p in _excel_workbooks()]:
                 break
             time.sleep(0.25)
         else:
