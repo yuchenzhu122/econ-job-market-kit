@@ -2,7 +2,8 @@
 
   python3 scripts/export_letter_list.py
 
-Reads the Tracker sheet of every tracker (academic and, if set up, industry), keeps rows with Letters? = Yes or Me (skipping Withdrawn/Rejected), sorts them by deadline, and writes a
+Reads the Tracker sheet of every tracker (academic and, if set up, industry), keeps rows with Letters? = Yes or Me (skipping Withdrawn and Rejected; with config
+"letter_share_keep_rejected": true a Rejected row stays when you had applied, i.e. Submitted is filled), sorts them by deadline, and writes a
 separate, read-only-style workbook to config["letter_share_file"] (e.g. a file in OneDrive or
 Google Drive). Share that file's link once with your letter writers; re-running this script
 overwrites the same file, so the link keeps working and always shows the latest list.
@@ -52,7 +53,8 @@ from gsheet import WRITER_CHOICES, add_keys, row_keys
 # colors for the Status column, same as the tracker
 STATUS_COLORS = [("Not started", "EDEDED", "595959"), ("In progress", "FFEB9C", "9C5700"),
                  ("Submitted", "C6EFCE", "006100"), ("Interview", "BDD7EE", "1F3864"),
-                 ("Flyout", "9BC2E6", "1F3864"), ("Offer", "70AD47", "FFFFFF")]
+                 ("Flyout", "9BC2E6", "1F3864"), ("Offer", "70AD47", "FFFFFF"),
+                 ("Rejected", "EDEDED", "7F7F7F")]
 
 
 def frozen_cols(cfg):
@@ -226,8 +228,16 @@ def _tracker_rows(cfg, src, hand, prev, kind="academic", shared=()):
                       f"{get('Letters?') or 'empty'}, so it is not on the list (set Yes or Me if it needs letters)")
             continue
         status = str(get("Status") or "").strip() or "Not started"
-        if status in ("Withdrawn", "Rejected"):
+        link = get("Link") if str(get("Link") or "").strip() not in shared else None
+        got = dict(next((prev[k] for k in row_keys(link, emp, get("Position")) if k in prev), {}))
+        if status == "Withdrawn":
             continue
+        if status == "Rejected":
+            # config "letter_share_keep_rejected": keep a rejected position on the list when you had applied
+            # (Submitted filled; Letters? is already Yes or Me here), so the writers can see what happened to it
+            applied = "Submitted" in hdr and get("Submitted") not in (None, "")
+            if not (cfg.get("letter_share_keep_rejected") and applied):
+                continue
         d = get("Deadline")
         if isinstance(d, dt.datetime):
             d = d.date()
@@ -242,8 +252,6 @@ def _tracker_rows(cfg, src, hand, prev, kind="academic", shared=()):
         sub = get("Submitted") if "Submitted" in hdr else None
         if isinstance(sub, dt.datetime):
             sub = sub.date()
-        link = get("Link") if str(get("Link") or "").strip() not in shared else None
-        got = dict(next((prev[k] for k in row_keys(link, emp, get("Position")) if k in prev), {}))
         for w in cfg["letter_writers"]:       # the mail check confirmed this letter: show it to everyone
             v = str(get(w) or "").strip() if w in hdr else ""
             if v in ("Received", "Uploaded"):

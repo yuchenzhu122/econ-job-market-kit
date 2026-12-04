@@ -117,7 +117,8 @@ fill or change them here.
 The tracker is private and never shared. The letter writers see only this list.
 
 `scripts/export_letter_list.py` writes it from the tracker (rows with Letters? = Yes or Me, minus
-Rejected / Withdrawn, soonest deadline first) to `letter_share_file` (a read-only Excel backup)
+Rejected / Withdrawn, but with config `letter_share_keep_rejected` a Rejected row you had applied
+to (Submitted filled) stays; soonest deadline first) to `letter_share_file` (a read-only Excel backup)
 and, if `letter_share_gsheet` is set, to that Google Sheet, which the writers edit. Columns:
 
 - From the tracker, rewritten on every refresh: #, Employer, Position, Type, Field, Letters To,

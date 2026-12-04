@@ -316,6 +316,9 @@ column per writer (Sent / Waiting) and Comments columns for you and each writer.
   that letter once. Your sort in the sheet is applied below the pinned rows. Optional
   `letter_share_frozen_cols` (default 4: #, Employer, Position, Type) sets how many columns stay in
   view while scrolling right.
+- Rejected and Withdrawn positions leave the list. With `letter_share_keep_rejected: true` a
+  Rejected position with Letters? = Yes or Me stays (Status shows Rejected) when you had applied
+  (Submitted filled), so writers can see what happened to it. Withdrawn always leaves.
 - **To change a date on it** (Deadline, Letters Due, I Applied On), edit Deadline, Letters Due or
   Submitted in your own tracker, then click ▶ Update Tracker; what you type in the tracker always
   wins, and Claude only fills empty cells. Changes made directly in those columns of the list are

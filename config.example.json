@@ -120,6 +120,7 @@
     }
   },
   "letter_share_hide": [],
+  "letter_share_keep_rejected": false,
   "letter_share_frozen_cols": 4,
   "letter_share_auto": {"received_via": {}, "email_comment": false, "comment_phrases": []},
   "letter_share_letters": {},
